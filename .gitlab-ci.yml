@@ -41,7 +41,7 @@ test-js:
   stage: test
   image: node:22-alpine
   script:
-    - node --test test/
+    - node --test test/*.test.mjs
 
 build:
   stage: build

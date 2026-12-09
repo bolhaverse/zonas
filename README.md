@@ -2,11 +2,12 @@
 
 Your running training zones from your own races: drop a race file (GPX or TCX) and get your
 two boundaries, LT1 and LT2, as flat-ground pace and heart rate, with a guide to using them.
-Runs at [zonas.bolha.tools](https://zonas.bolha.tools), part of [bolha.io](https://bolha.io).
+Meant for zonas.bolha.tools, part of [bolha.io](https://bolha.io).
 Files are read in the browser; nothing is uploaded.
 
 Inspired by Göran Winblad's [Zone Finder](https://goranwinblad.se/zonefinder): same idea and
-method, our own code, texts and look.
+method (its published science plus the author's tuning of bands, heart-rate factors and interval
+ranges), with our own code, texts and look.
 
 ## Contents
 

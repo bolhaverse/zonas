@@ -118,6 +118,11 @@ function raceCard(r, bestId) {
       if (v >= 0.8 && v <= 200) { r.distance = v * 1000; r.standard = false; r.confirmed = true; km.removeAttribute('aria-invalid'); render(); } else km.setAttribute('aria-invalid', 'true');
     });
     fields.push(el('label', { class: 'field' }, el('span', { text: t('other_km') }), km));
+    if (!r.confirmed) {
+      const ok = el('button', { type: 'button', class: 'btn secondary confirm', id: `${id}-ok`, text: t('confirm_km', { d: num(r.distance / 1000, 2) }) });
+      ok.addEventListener('click', () => { r.confirmed = true; render(); });
+      fields.push(ok);
+    }
   }
   const time = el('input', { id: `${id}-t`, type: 'text', inputmode: 'numeric', autocomplete: 'off', spellcheck: 'false', value: fmtTime(r.time) });
   time.addEventListener('change', () => {
@@ -126,7 +131,7 @@ function raceCard(r, bestId) {
   });
   fields.push(el('label', { class: 'field' }, el('span', { text: t('race_time') }), time));
   const check = (key, prop) => {
-    const c = el('input', { type: 'checkbox', checked: r[prop] });
+    const c = el('input', { type: 'checkbox', id: `${id}-${prop}`, checked: r[prop] });
     c.addEventListener('change', () => { r[prop] = c.checked; render(); });
     return el('label', { class: 'check' }, c, el('span', { text: t(key) }));
   };
@@ -263,12 +268,18 @@ function drawCurve(z) {
     svg.append(s('text', { class: 'mark-val', x: X(v), y: Tp - 13, 'text-anchor': 'middle' }, `${pace(v)} /${uLabel()}`));
   }
   // races
-  pool.forEach((r, k) => {
-    const v = raceSpeeds[k];
-    if (v < x0 || v > x1) return;
-    svg.append(s('circle', { class: 'race-dot', cx: X(v), cy: Y(v), r: 5 }));
-    svg.append(s('text', { class: 'race-lab', x: X(v) - 8, y: Y(v) - 10, 'text-anchor': 'end' }, distLabel(r.distance) || `${num(r.distance / 1000, 1)} km`));
-  });
+  // races that sit close on the curve get their labels stacked, so they never overlap
+  const placed = [];
+  pool.map((r, k) => ({ r, v: raceSpeeds[k] }))
+    .filter(({ v }) => v >= x0 && v <= x1)
+    .sort((a, b) => b.v - a.v)
+    .forEach(({ r, v }) => {
+      const x = X(v);
+      const lane = placed.filter((px) => Math.abs(px - x) < 110).length;
+      placed.push(x);
+      svg.append(s('circle', { class: 'race-dot', cx: x, cy: Y(v), r: 5 }));
+      svg.append(s('text', { class: 'race-lab', x: x - 8, y: Y(v) - 10 - 16 * lane, 'text-anchor': 'end' }, distLabel(r.distance) || `${num(r.distance / 1000, 1)} km`));
+    });
 
   // hover: a guide line and a label with pace and zone
   const guide = s('line', { class: 'guide', y1: Tp - 6, y2: H - B, visibility: 'hidden' });
@@ -301,7 +312,9 @@ let last = null;
 function render() {
   const z = zones(races.map(asCalc));
   last = z;
+  const focused = document.activeElement?.id; // the cards are rebuilt: keep keyboard focus
   $('race-list').replaceChildren(...races.map((r) => raceCard(r, z.best?.id)));
+  if (focused && document.activeElement?.id !== focused) document.getElementById(focused)?.focus();
   renderResults(z);
 }
 

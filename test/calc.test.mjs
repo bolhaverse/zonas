@@ -6,7 +6,7 @@ import { zones, paceS, fmtPace, snapDistance, hrFactor, gradeCost, parseTime, fm
 const race = (o) => ({ use: true, trail: false, standard: true, flatRatio: 1, ...o });
 const p = (s) => fmtPace(paceS(s));
 
-test('5 km in 26:21 with 25 m of climb (flat 26:00), HR 171', () => {
+test('5 km in 26:21 with 25 m of climb (flat 26:00), HR 171: the reference race, checked against the original page', () => {
   const z = zones([race({ distance: 5000, time: 1581, flatRatio: 1560 / 1581, hrSteady: 171, movingS: 1581 })]);
   assert.equal(p(z.lt2.speed), '5:36');
   assert.deepEqual([p(z.lt2.lo), p(z.lt2.hi)], ['5:46', '5:26']);
@@ -21,7 +21,7 @@ test('5 km in 26:21 with 25 m of climb (flat 26:00), HR 171', () => {
   assert.ok(z.notes.includes('oneRace'));
 });
 
-test('10 km in 50:00 flat, HR 165', () => {
+test('10 km in 50:00 flat, HR 165 (regression of the formulas, not checked against the original page)', () => {
   const z = zones([race({ distance: 10000, time: 3000, hrSteady: 165 })]);
   assert.equal(p(z.lt2.speed), '5:13');
   assert.equal(p(z.lt1.speed), '6:08');
@@ -29,7 +29,7 @@ test('10 km in 50:00 flat, HR 165', () => {
   assert.equal(Math.round(z.hr.lt1), 147);
 });
 
-test('half marathon in 1:50:00: long race, wider bands', () => {
+test('half marathon in 1:50:00: long race, wider bands (regression of the formulas)', () => {
   const z = zones([race({ distance: 21097.5, time: 6600, hrSteady: 160 })]);
   assert.equal(p(z.lt2.speed), '5:11');
   assert.deepEqual([p(z.lt2.lo), p(z.lt2.hi)], ['5:21', '4:43']);

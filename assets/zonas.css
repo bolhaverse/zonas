@@ -67,7 +67,7 @@ button.icon:hover{color:var(--text);border-color:var(--border-strong)}
 .chart .mark-lab{fill:var(--text-dim);font:700 11px var(--mono);letter-spacing:.1em}
 .chart .mark-val{fill:var(--text);font:800 15px var(--sans)}
 .chart .race-dot{fill:var(--text);stroke:var(--surface);stroke-width:2}
-.chart .race-lab{fill:var(--text-dim);font:600 12px var(--sans)}
+.chart .race-lab{fill:var(--text-dim);font:600 12px var(--sans);paint-order:stroke;stroke:var(--surface);stroke-width:4px}
 .chart .guide{stroke:var(--text-dim);stroke-width:1}
 .chart .guide-dot{fill:var(--text);stroke:var(--surface);stroke-width:2}
 .chart .tip{fill:var(--text);font:700 13px var(--sans);paint-order:stroke;stroke:var(--surface);stroke-width:4px}

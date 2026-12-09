@@ -7,7 +7,7 @@
 gofmt -l .                  # must print nothing
 go vet ./...
 go test -p 1 ./...          # what CI runs (no -race: CI builds with CGO_ENABLED=0)
-node --test test/           # the arithmetic (assets/zonas-calc.js), job test-js
+node --test test/*.test.mjs  # the arithmetic (assets/zonas-calc.js), job test-js
 go install golang.org/x/vuln/cmd/govulncheck@v1.9.0 && "$(go env GOPATH)/bin/govulncheck" ./...
 ~/storage/bin/sec-check .   # the CI security gates, locally
 docker build --build-arg BUILD=local -t zonas:local .
