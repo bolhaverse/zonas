@@ -1,0 +1,166 @@
+{{template "head" .}}
+<script type="application/json" id="zonas-t">{{.JS}}</script>
+<section class="hero">
+  <p class="kicker">{{.T.kicker}}</p>
+  <h1>{{.T.hero_a}} <em>{{.T.hero_b}}</em></h1>
+  <p class="lede">{{.T.lede}}</p>
+  <p class="stamp private"><i aria-hidden="true"></i>{{.T.private}}</p>
+</section>
+
+<noscript><p class="card note">{{.T.noscript}}</p></noscript>
+
+<section class="races" aria-labelledby="races-h">
+  <div class="cat"><h2 id="races-h">{{.T.races_cat}}</h2><span class="rule"></span></div>
+  <div id="race-list" class="race-list"></div>
+  <p id="file-errors" class="file-errors" role="alert" hidden></p>
+  <label class="card drop" id="drop">
+    <input type="file" id="files" accept=".gpx,.tcx,application/gpx+xml" multiple>
+    <span class="drop-title" id="drop-title">{{.T.drop_title}}</span>
+    <span class="drop-hint">{{.T.drop_hint}}</span>
+    <span class="btn">{{.T.drop_button}}</span>
+  </label>
+</section>
+
+<div id="results" hidden>
+  <p id="zone-error" class="card note warn" role="status" hidden></p>
+  <div id="zone-out">
+    <section class="card curve" aria-labelledby="curve-h">
+      <p class="kicker">{{.T.curve_kicker}}</p>
+      <div class="curve-head">
+        <h2 id="curve-h">{{.T.curve_title}}</h2>
+        <ul class="curve-keys">
+          <li><span class="key key-lt" aria-hidden="true"></span>{{.T.legend_lt}}</li>
+          <li><span class="key key-race" aria-hidden="true"></span>{{.T.legend_races}}</li>
+        </ul>
+      </div>
+      <div class="chart" id="chart"></div>
+      <p class="small dim">{{.T.curve_note}}</p>
+    </section>
+
+    <section aria-labelledby="lines-h">
+      <p class="kicker">{{.T.lines_kicker}}</p>
+      <h2 class="section-title" id="lines-h">{{.T.lines_title}}</h2>
+      <p class="lede">{{.T.lines_lede}}</p>
+      <div class="bounds">
+        <article class="card bound bound-lt1">
+          <p class="kicker">{{.T.lt1_kicker}}</p>
+          <h3>{{.T.lt1_title}}</h3>
+          <div class="tiles">
+            <div class="tile"><span class="val" id="lt1-pace"></span><span class="lab" id="lt1-pace-lab"></span><span class="lab" id="lt1-pace-band"></span></div>
+            <div class="tile" id="lt1-hr-tile"><span class="val" id="lt1-hr"></span><span class="lab">{{.T.bpm}}</span><span class="lab" id="lt1-hr-band"></span></div>
+          </div>
+          <p>{{.T.lt1_text}}</p>
+          <p class="small dim">{{.T.lt1_small}}</p>
+        </article>
+        <article class="card bound bound-lt2">
+          <p class="kicker">{{.T.lt2_kicker}}</p>
+          <h3>{{.T.lt2_title}}</h3>
+          <div class="tiles">
+            <div class="tile hl"><span class="val" id="lt2-pace"></span><span class="lab" id="lt2-pace-lab"></span><span class="lab" id="lt2-pace-band"></span></div>
+            <div class="tile" id="lt2-hr-tile"><span class="val" id="lt2-hr"></span><span class="lab">{{.T.bpm}}</span><span class="lab" id="lt2-hr-band"></span></div>
+          </div>
+          <p>{{.T.lt2_text}}</p>
+          <p class="small dim" id="hr-from"></p>
+        </article>
+      </div>
+      <ul id="notes" class="notes"></ul>
+    </section>
+
+    <section aria-labelledby="when-h">
+      <div class="when-head">
+        <h2 class="section-title" id="when-h">{{.T.when_title}}</h2>
+        <button type="button" class="btn secondary" id="copy">{{.T.copy}}</button>
+      </div>
+      <div class="card zonegrid">
+        <article class="zone z-easy">
+          <p class="zone-top"><span class="kicker">{{.T.z_easy}}</span><span class="pill">{{.T.z_easy_tag}}</span></p>
+          <p class="zone-hr" id="z-easy-hr"></p>
+          <p class="zone-pace" id="z-easy-pace"></p>
+          <p>{{.T.z_easy_text}}</p>
+        </article>
+        <article class="zone z-thr">
+          <p class="zone-top"><span class="kicker">{{.T.z_thr}}</span><span class="pill">{{.T.z_thr_tag}}</span></p>
+          <p class="zone-hr" id="z-thr-hr"></p>
+          <p class="zone-pace" id="z-thr-pace"></p>
+          <p>{{.T.z_thr_text}}</p>
+        </article>
+        <article class="zone z-hard">
+          <p class="zone-top"><span class="kicker">{{.T.z_hard}}</span><span class="pill">{{.T.z_hard_tag}}</span></p>
+          <p class="zone-hr" id="z-hard-hr"></p>
+          <p class="zone-pace" id="z-hard-pace"></p>
+          <p>{{.T.z_hard_text}}</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="card myth" aria-labelledby="myth-h">
+      <div class="myth-top">
+        <div>
+          <p class="kicker">{{.T.myth_kicker}}</p>
+          <h2 id="myth-h">{{.T.myth_title}}</h2>
+          <p>{{.T.myth_p1}}</p>
+          <p class="dim">{{.T.myth_p2}}</p>
+        </div>
+        <figure class="myth-fig">
+          <svg viewBox="0 0 240 110" role="img" aria-label="{{.T.myth_fig}}">
+            <line class="m-axis" x1="10" y1="96" x2="232" y2="96"/>
+            <line class="m-lt2" x1="10" y1="46" x2="232" y2="46"/>
+            <text class="m-lab" x="12" y="40">LT2</text>
+            <path class="m-cont" d="M10 86 C70 80 130 56 232 14"/>
+            <path class="m-int" d="M10 86 C40 76 60 62 80 58 q8 -6 16 0 q8 -6 16 0 q8 -6 16 0 q8 -6 16 0 q8 -6 16 0 q8 -6 16 0 q8 -6 16 0 q8 -6 16 0"/>
+            <text class="m-lab m-lab-cont" x="232" y="10" text-anchor="end">{{.T.myth_cont}}</text>
+            <text class="m-lab m-lab-int" x="232" y="76" text-anchor="end">{{.T.myth_int}}</text>
+            <text class="m-lab" x="12" y="108">{{.T.myth_time}} →</text>
+          </svg>
+          <figcaption class="small dim">{{.T.myth_fig}}</figcaption>
+        </figure>
+      </div>
+      <h3>{{.T.int_title}}</h3>
+      <p class="small dim">{{.T.int_lede}}</p>
+      <div class="int-wrap">
+        <table class="int-table">
+          <thead><tr><th scope="col">{{.T.th_rep}}</th><th scope="col">{{.T.th_rest}}</th><th scope="col" class="num" id="th-pace"></th></tr></thead>
+          <tbody id="int-body"></tbody>
+        </table>
+      </div>
+      <p class="small dim">{{.T.int_note}}</p>
+    </section>
+
+    <section class="card" aria-labelledby="scales-h">
+      <h2 id="scales-h">{{.T.scales_title}}</h2>
+      <div class="int-wrap">
+        <table class="scales">
+          <thead><tr><th scope="col">{{.T.th_scale}}</th><th scope="col" class="c-easy">{{.T.z_easy}}</th><th scope="col" class="c-thr">{{.T.z_thr}}</th><th scope="col" class="c-hard">{{.T.z_hard}}</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">{{.T.scale3}}</th><td>{{.T.zone_n | fill "n" "1"}}</td><td><strong>{{.T.zone_n | fill "n" "2"}}</strong></td><td>{{.T.zone_n | fill "n" "3"}}</td></tr>
+            <tr><th scope="row">{{.T.scale5}}</th><td>{{.T.zones_and | fill "a" "1" | fill "b" "2"}}</td><td><strong>{{.T.zone_n | fill "n" "3"}}</strong></td><td>{{.T.zones_and | fill "a" "4" | fill "b" "5"}}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small dim">{{.T.scales_note}}</p>
+    </section>
+  </div>
+</div>
+
+<section class="card" aria-labelledby="sure-h">
+  <h2 id="sure-h">{{.T.sure_title}}</h2>
+  <ul class="sure">
+    <li>{{.T.sure1}}</li>
+    <li>{{.T.sure2}}</li>
+    <li>{{.T.sure3}}</li>
+  </ul>
+</section>
+
+<section class="method" aria-labelledby="how-h">
+  <div class="cat"><h2 id="how-h">{{.T.how_title}}</h2><span class="rule"></span></div>
+  <p>{{.T.how_p1}}</p>
+  <p>{{.T.how_p2}}</p>
+  <h3>{{.T.sources_title}}</h3>
+  <ul class="sources small">
+    <li>{{.T.src_daniels}}</li>
+    <li>{{.T.src_minetti}}</li>
+    <li>{{.T.src_seiler}}</li>
+  </ul>
+  <p class="small">{{.T.credit}} <a href="https://goranwinblad.se/zonefinder">{{.T.credit_link}}</a>. {{.T.disclaimer}}</p>
+</section>
+{{template "foot" .}}
