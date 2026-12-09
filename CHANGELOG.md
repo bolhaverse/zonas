@@ -3,6 +3,10 @@
 All notable changes to zonas. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/zonas:<version>-<build>`.
 
+## 0.2.0 — 2026-12-09
+
+- FIT files are accepted too, the format watches save (Garmin, Coros, Suunto, Wahoo and others), besides GPX and TCX. Like the others, a FIT file is read in your browser and never sent to the server; files from another sport (cycling, swimming...) are refused.
+
 ## 0.1.1 — 2026-12-09
 
 - "How it works" is now a box like the others on the page, with the text across its full width; the sources and credit follow in their own box.

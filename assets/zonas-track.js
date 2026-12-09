@@ -1,5 +1,7 @@
-// zonas-track.js: reads a race file (GPX or TCX) into points, in the browser.
+// zonas-track.js: reads a race file (GPX, TCX or FIT) into points, in the browser.
 // The file never leaves the browser. The arithmetic is in zonas-calc.js.
+
+import { isFit, parseFit } from './zonas-fit.js';
 
 function num(el, name) {
   const found = el.getElementsByTagNameNS('*', name)[0];
@@ -49,4 +51,11 @@ export function parseTrack(xml) {
   if (type && NOT_RUN.test(type) && !/run/i.test(type)) throw new Error('sport');
   const name = firstText(doc, ['name', 'Notes']);
   return { name, type, start: points.find((p) => p.t)?.t ?? null, points };
+}
+
+// readRace(File) -> the same as parseTrack: FIT (binary, by its signature) or GPX/TCX (XML).
+export async function readRace(file) {
+  const buf = await file.arrayBuffer();
+  if (isFit(buf)) return parseFit(buf);
+  return parseTrack(new TextDecoder().decode(buf));
 }

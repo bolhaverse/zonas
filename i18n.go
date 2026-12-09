@@ -34,7 +34,7 @@ var translations = map[string]map[string]string{
 
 		"races_cat":   "Suas provas",
 		"drop_title":  "Solte aqui o arquivo de uma prova",
-		"drop_hint":   "GPX ou TCX, exportado do relógio, do Strava ou do Garmin Connect. Pode escolher vários de uma vez.",
+		"drop_hint":   "FIT, GPX ou TCX, exportado do relógio, do Strava ou do Garmin Connect. Pode escolher vários de uma vez.",
 		"drop_button": "Escolher arquivos",
 		"add_more":    "Adicionar outra prova",
 		"reading":     "Lendo…",
@@ -67,7 +67,7 @@ var translations = map[string]map[string]string{
 		"flag_nohr":   "sem FC no arquivo",
 		"flag_time":   "o tempo não bate com o arquivo",
 
-		"err_format": "Não consegui ler {name}. Use um arquivo GPX ou TCX.",
+		"err_format": "Não consegui ler {name}. Use um arquivo FIT, GPX ou TCX.",
 		"err_sport":  "{name} não é de corrida.",
 		"err_short":  "{name} é curto demais (menos de 800 m ou de 2 min em movimento).",
 		"err_big":    "{name} é grande demais (limite de 50 MB).",
@@ -261,7 +261,7 @@ var translations = map[string]map[string]string{
 
 		"races_cat":   "Your races",
 		"drop_title":  "Drop a race file here",
-		"drop_hint":   "GPX or TCX, exported from your watch, Strava or Garmin Connect. You can pick several at once.",
+		"drop_hint":   "FIT, GPX or TCX, exported from your watch, Strava or Garmin Connect. You can pick several at once.",
 		"drop_button": "Choose files",
 		"add_more":    "Add another race",
 		"reading":     "Reading…",
@@ -294,7 +294,7 @@ var translations = map[string]map[string]string{
 		"flag_nohr":   "no heart rate in the file",
 		"flag_time":   "the time does not match the file",
 
-		"err_format": "Could not read {name}. Use a GPX or TCX file.",
+		"err_format": "Could not read {name}. Use a FIT, GPX or TCX file.",
 		"err_sport":  "{name} is not a run.",
 		"err_short":  "{name} is too short (under 800 m or 2 min of moving time).",
 		"err_big":    "{name} is too large (limit 50 MB).",

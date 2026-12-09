@@ -32,7 +32,9 @@ Run it: `go run .` and open http://127.0.0.1:8080. Settings are ZONAS_* variable
 | `templates/` | `base.html` (head/foot), one file per page, `error.html` |
 | `assets/` | `style.css` (copy from open/gcn/ui, never edited here); app CSS/JS beside it; nothing inline |
 | `assets/zonas-calc.js` | the method: file → moving/flat time, VDOT, LT1/LT2, heart rate, intervals (no DOM) |
-| `assets/zonas-track.js` | GPX/TCX → points, in the browser |
+| `assets/zonas-track.js` | GPX/TCX → points, in the browser; `readRace` picks FIT or XML |
+| `assets/zonas-fit.js` | FIT (binary) → the same points, no DOM, no dependencies |
+| `test/fit.test.mjs` | the FIT reader against a synthetic file built in the test |
 | `assets/zonas.js` | the page: race list, results, the curve, the export card, the Mastodon panel |
 | `assets/zonas-share.js` | no DOM: Mastodon instance check and share link, the one-page PDF builder |
 | `test/calc.test.mjs` | the method against known answers (`node --test`) |

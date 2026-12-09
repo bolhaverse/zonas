@@ -1,6 +1,6 @@
 // zonas.js: the page. Reads race files in the browser (nothing is uploaded), keeps
 // the list of races, and draws the results. Arithmetic: zonas-calc.js.
-import { parseTrack } from './zonas-track.js';
+import { readRace } from './zonas-track.js';
 import {
   analyze, snapDistance, zones, paceS, fmtPace, fmtTime, parseTime, lactate, STANDARD, TRAIL_RE,
 } from './zonas-calc.js';
@@ -38,7 +38,7 @@ async function addFiles(files) {
   for (const f of files) {
     if (f.size > MAX_FILE) { errors.push(t('err_big', { name: f.name })); continue; }
     try {
-      const track = parseTrack(await f.text());
+      const track = await readRace(f);
       const a = analyze(track.points);
       const name = track.name || f.name.replace(/\.[^.]+$/, '') || t('untitled');
       const snap = snapDistance(a.distM, name);
