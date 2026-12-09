@@ -9,5 +9,8 @@ published as `registry.gutocarvalho.net/images/zonas:<version>-<build>`.
 - Each race is corrected for its hills, can be edited (distance, finish time, trail, use or not) and shows its own threshold; the best race of up to 100 minutes sets the zones.
 - A simulated lactate curve through your two boundaries, three training zones with heart rate and pace, threshold interval paces from 1 to 10 minutes, and the same boundaries on the 3-zone and Norwegian 5-zone scales.
 - Pace in min/km or min/mi; Portuguese and English.
+- Export your zones as a picture (PNG) or a one-page PDF, made in your browser in the page's current theme; only the numbers go in, never a race name, date or place.
+- Post to Mastodon: type your instance and the post opens there with the text ready (you still review and publish it). The link cannot carry the picture, so you attach the PNG yourself; a button copies a description (ALT) for it. On phones you can share the picture and the text together.
+- Sources and credit sit in a box at reading size.
 - Files are read in your browser: nothing is sent to the server.
 - Inspired by Göran Winblad's Zone Finder (goranwinblad.se/zonefinder).

@@ -69,7 +69,31 @@
     <section aria-labelledby="when-h">
       <div class="when-head">
         <h2 class="section-title" id="when-h">{{.T.when_title}}</h2>
-        <button type="button" class="btn secondary" id="copy">{{.T.copy}}</button>
+        <div class="share" role="group" aria-label="{{.T.share_label}}">
+          <button type="button" class="btn secondary" id="copy">{{.T.copy}}</button>
+          <button type="button" class="btn secondary" id="dl-png">{{.T.dl_png}}</button>
+          <button type="button" class="btn secondary" id="dl-pdf">{{.T.dl_pdf}}</button>
+          <button type="button" class="btn" id="masto-open" aria-expanded="false" aria-controls="masto">{{.T.masto_open}}</button>
+        </div>
+      </div>
+      <div class="card masto" id="masto" hidden>
+        <h3>{{.T.masto_title}}</h3>
+        <div class="masto-grid">
+          <label class="field" for="masto-host">{{.T.masto_host}}
+            <input id="masto-host" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="bolha.us" aria-describedby="masto-host-err">
+          </label>
+          <p class="field-err" id="masto-host-err" role="alert" hidden>{{.T.masto_bad}}</p>
+          <label class="field masto-textf" for="masto-text">{{.T.masto_text}}
+            <textarea id="masto-text" rows="9" maxlength="500" aria-describedby="masto-count"></textarea>
+          </label>
+          <p class="small dim" id="masto-count"></p>
+        </div>
+        <p class="note">{{.T.masto_image}}</p>
+        <div class="masto-actions">
+          <a class="btn" id="masto-go" href="#" target="_blank" rel="noopener noreferrer">{{.T.masto_go}}</a>
+          <button type="button" class="btn secondary" id="masto-alt">{{.T.masto_alt}}</button>
+          <button type="button" class="btn secondary" id="masto-native" hidden>{{.T.masto_native}}</button>
+        </div>
       </div>
       <div class="card zonegrid">
         <article class="zone z-easy">
@@ -155,11 +179,14 @@
   <div class="cat"><h2 id="how-h">{{.T.how_title}}</h2><span class="rule"></span></div>
   <p>{{.T.how_p1}}</p>
   <p>{{.T.how_p2}}</p>
-  <h3>{{.T.sources_title}}</h3>
-  <ul class="sources small">
-    <li>{{.T.src_daniels}}</li>
-    <li>{{.T.src_minetti}}</li>
-  </ul>
-  <p class="small">{{.T.credit}} <a href="https://goranwinblad.se/zonefinder">{{.T.credit_link}}</a>. {{.T.disclaimer}}</p>
+  <div class="card credits">
+    <h3>{{.T.sources_title}}</h3>
+    <ul class="sources">
+      <li>{{.T.src_daniels}}</li>
+      <li>{{.T.src_minetti}}</li>
+    </ul>
+    <p class="credit">{{.T.credit}} <a href="https://goranwinblad.se/zonefinder">{{.T.credit_link}}</a>.</p>
+    <p class="disclaimer">{{.T.disclaimer}}</p>
+  </div>
 </section>
 {{template "foot" .}}

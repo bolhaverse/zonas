@@ -34,6 +34,10 @@ How the numbers are made (all in [`assets/zonas-calc.js`](assets/zonas-calc.js))
    runs above threshold, a half marathon below); LT1 heart rate is 90% of it.
 5. Threshold interval paces are multiples of LT2 speed by repetition length, capped at race pace.
 
+Results can be copied as text, downloaded as PNG or PDF (a picture, made in the browser) or
+posted to Mastodon through the visitor's own instance (a share link; the picture is attached by
+hand).
+
 See [docs/decisions/0002-math-in-the-browser.md](docs/decisions/0002-math-in-the-browser.md).
 
 Open the site. Pages are in Portuguese and English: the browser's language is used, and the

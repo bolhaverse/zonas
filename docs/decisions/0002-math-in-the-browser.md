@@ -15,6 +15,11 @@ endpoint and never sees a file or a result. The arithmetic is a plain ES module 
 with `node --test test/` in its own CI job, against answers checked by hand (the reference race in
 `test/calc.test.mjs`).
 
+Sharing follows the same rule. The PNG and PDF are drawn in the browser (`assets/zonas-share.js`
+builds the PDF). "Post to Mastodon" is a plain link to the instance the visitor types
+(`https://<instance>/share?text=…`): the zone numbers go there, and only when they click. No API
+call, no token, nothing through our server.
+
 ## Consequences
 
 - Nothing to store, nothing to leak; the page makes no requests to other hosts (`connect-src` is at most `'self'`, which the bolha-bar menu needs).

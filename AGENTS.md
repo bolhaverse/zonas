@@ -29,8 +29,10 @@ Run it: `go run .` and open http://127.0.0.1:8080. Settings are ZONAS_* variable
 | `assets/` | `style.css` (copy from open/gcn/ui, never edited here); app CSS/JS beside it; nothing inline |
 | `assets/zonas-calc.js` | the method: file → moving/flat time, VDOT, LT1/LT2, heart rate, intervals (no DOM) |
 | `assets/zonas-track.js` | GPX/TCX → points, in the browser |
-| `assets/zonas.js` | the page: race list, results, the curve |
+| `assets/zonas.js` | the page: race list, results, the curve, the export card, the Mastodon panel |
+| `assets/zonas-share.js` | no DOM: Mastodon instance check and share link, the one-page PDF builder |
 | `test/calc.test.mjs` | the method against known answers (`node --test`) |
+| `test/share.test.mjs` | instance parsing, share link, PDF structure (`qpdf --check` when installed) |
 | `VISUAL.md` | the visual standard (copy from open/gcn/ui) |
 | `server_test.go` | tests for everything above |
 | `.gitlab-ci.yml` | shared security stage + test job + image build on `main` |
@@ -39,7 +41,7 @@ Run it: `go run .` and open http://127.0.0.1:8080. Settings are ZONAS_* variable
 
 ## Rules a change must keep
 
-0. **Race files never leave the browser** ([ADR 0002](docs/decisions/0002-math-in-the-browser.md)): no upload endpoint, no request to another host. Never commit a real race file (GPS + heart rate) as a fixture: use numbers or a synthetic track.
+0. **Race files never leave the browser** ([ADR 0002](docs/decisions/0002-math-in-the-browser.md)): no upload endpoint, no request to another host (sharing is a link the visitor clicks: their Mastodon instance gets the text, never the file). Never commit a real race file (GPS + heart rate) as a fixture: use numbers or a synthetic track.
 
 1. **Security headers on every response**, errors and assets included: strict CSP with no
    `unsafe-inline`, `nosniff`, `Referrer-Policy`, frame denial (`TestSecurityHeadersEverywhere`).

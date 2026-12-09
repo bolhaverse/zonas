@@ -4,6 +4,7 @@ import { parseTrack } from './zonas-track.js';
 import {
   analyze, snapDistance, zones, paceS, fmtPace, fmtTime, parseTime, lactate, STANDARD, TRAIL_RE,
 } from './zonas-calc.js';
+import { mastodonHost, mastodonShareUrl, buildPdf } from './zonas-share.js';
 
 const T = JSON.parse(document.getElementById('zonas-t').textContent);
 const LANG = document.documentElement.lang || 'pt';
@@ -199,20 +200,159 @@ function renderResults(z) {
   drawCurve(z);
 }
 
-function copyZones(z) {
+// The zones as plain text: the body of "copy", the Mastodon post and the picture's ALT.
+function zoneLines(z) {
   const u = uLabel();
   const hr = z.hr;
-  const text = t('copy_text', {
+  return t('copy_text', {
     lt1: pace(z.lt1.speed), lt2: pace(z.lt2.speed), u,
     hr1: hr ? t('copy_hr_under', { x: num(hr.lt1) }) : '',
     hr12: hr ? t('copy_hr_range', { a: num(hr.lt1), b: num(hr.lt2) }) : '',
     hr2: hr ? t('copy_hr_over', { x: num(hr.lt2) }) : '',
   });
-  navigator.clipboard.writeText(text).then(() => {
-    const b = $('copy');
-    b.textContent = t('copied');
-    setTimeout(() => { b.textContent = t('copy'); }, 1800);
+}
+const zonesBody = (z) => zoneLines(z).split('\n').slice(1).join('\n'); // without the title line
+
+function flash(id, key, back) {
+  const b = $(id);
+  b.textContent = t(key);
+  setTimeout(() => { b.textContent = t(back); }, 1800);
+}
+function copyZones(z) {
+  navigator.clipboard.writeText(zoneLines(z)).then(() => flash('copy', 'copied', 'copy'));
+}
+
+// ---- export: one picture, as PNG or inside a PDF ------------------------------
+// Only numbers go in: no race name, date or place, in the picture or the file name.
+
+const CW = 1200, CH = 675, SCALE = 2;
+function token(name) {
+  // resolve a colour token through a probe, so the canvas gets a colour it understands
+  const p = document.createElement('span');
+  p.hidden = true;
+  document.body.append(p);
+  p.style.color = `var(${name})`;
+  const c = getComputedStyle(p).color;
+  p.remove();
+  return c;
+}
+async function fontsReady() {
+  const want = ['400 22px Ubuntu', '700 22px Ubuntu', '800 72px Ubuntu', '700 16px "Ubuntu Mono"'];
+  await Promise.all(want.map((f) => document.fonts.load(f).catch(() => null)));
+}
+
+async function drawCard(z) {
+  await fontsReady();
+  const c = document.createElement('canvas');
+  c.width = CW * SCALE; c.height = CH * SCALE;
+  const g = c.getContext('2d');
+  g.scale(SCALE, SCALE);
+  const col = {
+    bg: token('--paper'), surface: token('--surface'), border: token('--border'), text: token('--text'),
+    dim: token('--text-dim'), accent: token('--accent'), easy: token('--ok'), thr: token('--warn'), hard: token('--danger'),
+  };
+  const SANS = 'Ubuntu, system-ui, sans-serif';
+  const MONO = '"Ubuntu Mono", ui-monospace, monospace';
+  const font = (w, px, fam = SANS) => { g.font = `${w} ${px}px ${fam}`; };
+  const text = (str, x, y, color, align = 'left') => { g.fillStyle = color; g.textAlign = align; g.fillText(str, x, y); };
+  const box = (x, y, w, h, top) => {
+    g.fillStyle = col.surface; g.strokeStyle = col.border; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(x, y, w, h, 18); g.fill(); g.stroke();
+    if (top) { g.save(); g.beginPath(); g.roundRect(x, y, w, h, 18); g.clip(); g.fillStyle = top; g.fillRect(x, y, w, 6); g.restore(); }
+  };
+  const P = 64, u = uLabel(), hr = z.hr;
+
+  g.fillStyle = col.bg; g.fillRect(0, 0, CW, CH); // paint first: a JPEG has no transparency
+
+  // header
+  g.fillStyle = col.accent; g.beginPath(); g.arc(P + 9, 62, 9, 0, Math.PI * 2); g.fill();
+  font(700, 24); text('zonas', P + 28, 70, col.text);
+  font(700, 18, MONO); text('zonas.bolha.tools', CW - P, 70, col.dim, 'right');
+  font(800, 50); text(t('png_title'), P, 148, col.text);
+  const n = z.pool?.length || 1;
+  font(400, 22); text(t('png_sub', { n: n === 1 ? t('png_race1') : t('png_raceN', { n }) }), P, 186, col.dim);
+
+  // the two boundaries
+  const bw = (CW - 2 * P - 24) / 2, by = 214, bh = 178;
+  [['lt1_kicker', z.lt1.speed, hr?.lt1, col.easy], ['lt2_kicker', z.lt2.speed, hr?.lt2, col.thr]].forEach(([k, v, h, c2], i) => {
+    const x = P + i * (bw + 24);
+    box(x, by, bw, bh, c2);
+    font(700, 17, MONO); text(t(k).toUpperCase(), x + 26, by + 44, col.dim);
+    font(800, 72); text(pace(v), x + 26, by + 122, col.text);
+    const pw = g.measureText(pace(v)).width;
+    font(400, 26); text(`/${u}`, x + 32 + pw, by + 122, col.dim);
+    if (h) { font(800, 44); text(`${num(h)}`, x + bw - 26 - 62, by + 122, col.text, 'right'); font(400, 22); text('bpm', x + bw - 26, by + 122, col.dim, 'right'); }
   });
+
+  // three zones
+  const zw = (CW - 2 * P - 2 * 20) / 3, zy = 414, zh = 156;
+  [
+    ['z_easy', col.easy, hr ? t('under', { x: `${num(hr.lt1)} bpm` }) : '', t('slower', { p: pace(z.lt1.speed), u })],
+    ['z_thr', col.thr, hr ? `${num(hr.lt1)}–${num(hr.lt2)} bpm` : '', t('between', { a: pace(z.lt1.speed), b: pace(z.lt2.speed), u })],
+    ['z_hard', col.hard, hr ? t('over', { x: `${num(hr.lt2)} bpm` }) : '', t('faster', { p: pace(z.lt2.speed), u })],
+  ].forEach(([k, c2, hrs, ps], i) => {
+    const x = P + i * (zw + 20);
+    box(x, zy, zw, zh, c2);
+    g.fillStyle = c2; g.beginPath(); g.arc(x + 30, zy + 40, 6, 0, Math.PI * 2); g.fill();
+    font(700, 18, MONO); text(t(k).toUpperCase(), x + 44, zy + 46, col.text);
+    font(800, 30); text(hrs || ps, x + 24, zy + 96, col.text);
+    if (hrs) { font(400, 21); text(ps, x + 24, zy + 130, col.dim); }
+  });
+
+  font(400, 18); text(t('png_foot'), P, CH - 46, col.dim);
+  return c;
+}
+
+const stamp = () => new Date().toISOString().slice(0, 10);
+function download(blob, name) {
+  const a = el('a', { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const toBlob = (c, type, q) => new Promise((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('blob'))), type, q));
+
+async function pngBlob(z) { return toBlob(await drawCard(z), 'image/png'); }
+async function pdfBlob(z) {
+  const c = await drawCard(z);
+  const jpeg = new Uint8Array(await (await toBlob(c, 'image/jpeg', 0.92)).arrayBuffer());
+  return new Blob([buildPdf(jpeg, c.width, c.height)], { type: 'application/pdf' });
+}
+async function exportAs(kind) {
+  if (!last || last.error) return;
+  try {
+    const blob = kind === 'png' ? await pngBlob(last) : await pdfBlob(last);
+    download(blob, `zonas-${stamp()}.${kind}`);
+  } catch { $('zone-error').textContent = t('pdf_fail'); $('zone-error').hidden = false; }
+}
+
+// ---- Mastodon: the instance's own share page, opened by the visitor ------------
+// Nothing goes through our server; the numbers reach the instance the visitor picked,
+// and only when they click.
+
+let mastoEdited = false;
+function mastoDefaultText(z) { return t('masto_post', { zones: zonesBody(z) }).slice(0, 500); }
+function mastoSync() {
+  const raw = $('masto-host').value;
+  const host = mastodonHost(raw || 'bolha.us');
+  const bad = !!raw && !host;
+  $('masto-host').setAttribute('aria-invalid', String(bad));
+  $('masto-host-err').hidden = !bad;
+  const textEl = $('masto-text');
+  $('masto-count').textContent = t('masto_count', { n: textEl.value.length });
+  const go = $('masto-go');
+  if (host && textEl.value.trim()) {
+    go.href = mastodonShareUrl(host, textEl.value);
+    go.removeAttribute('aria-disabled');
+    if (raw) localStorage.setItem('zonas-masto', host);
+  } else {
+    go.href = '#';
+    go.setAttribute('aria-disabled', 'true');
+  }
+}
+function mastoFill(z) {
+  if (!z || z.error) return;
+  if (!mastoEdited) $('masto-text').value = mastoDefaultText(z);
+  mastoSync();
 }
 
 // ---- the curve -------------------------------------------------------------
@@ -316,6 +456,8 @@ function render() {
   $('race-list').replaceChildren(...races.map((r) => raceCard(r, z.best?.id)));
   if (focused && document.activeElement?.id !== focused) document.getElementById(focused)?.focus();
   renderResults(z);
+  for (const id of ['copy', 'dl-png', 'dl-pdf', 'masto-open']) $(id).disabled = !!z.error;
+  if (!$('masto').hidden) mastoFill(z);
 }
 
 function setUnit(u) {
@@ -343,4 +485,28 @@ $('race-list').addEventListener('click', (e) => {
   render();
 });
 $('copy').addEventListener('click', () => { if (last && !last.error) copyZones(last); });
+$('dl-png').addEventListener('click', () => exportAs('png'));
+$('dl-pdf').addEventListener('click', () => exportAs('pdf'));
+$('masto-host').value = localStorage.getItem('zonas-masto') || '';
+$('masto-open').addEventListener('click', () => {
+  const panel = $('masto');
+  panel.hidden = !panel.hidden;
+  $('masto-open').setAttribute('aria-expanded', String(!panel.hidden));
+  if (!panel.hidden) { mastoFill(last); $('masto-host').focus(); }
+});
+$('masto-host').addEventListener('input', mastoSync);
+$('masto-text').addEventListener('input', () => { mastoEdited = true; mastoSync(); });
+$('masto-go').addEventListener('click', (e) => { if ($('masto-go').getAttribute('aria-disabled') === 'true') e.preventDefault(); });
+$('masto-alt').addEventListener('click', () => {
+  if (!last || last.error) return;
+  navigator.clipboard.writeText(t('alt_text', { zones: zonesBody(last).replace(/\n/g, '. ') })).then(() => flash('masto-alt', 'copied', 'masto_alt'));
+});
+// phones: share the picture and the text together, to whatever app the visitor picks
+const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'z.png', { type: 'image/png' })] }));
+$('masto-native').hidden = !canShareFiles;
+$('masto-native').addEventListener('click', async () => {
+  if (!last || last.error) return;
+  const file = new File([await pngBlob(last)], `zonas-${stamp()}.png`, { type: 'image/png' });
+  navigator.share({ files: [file], text: $('masto-text').value }).catch(() => null);
+});
 render();
