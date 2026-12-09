@@ -10,7 +10,7 @@
 <noscript><p class="card note">{{.T.noscript}}</p></noscript>
 {{with .Saved}}
 <script type="application/json" id="zonas-saved">{{.Data}}</script>
-<p class="card note saved-note">{{$.T.reopened | fill "d" .When}}{{if .Old}} {{$.T.reopened_old}}{{end}} <a href="/historico">{{$.T.back_history}}</a></p>
+<p class="card note saved-note">{{$.T.reopened | fill "d" .When}}{{if .Old}} {{$.T.reopened_old}}{{end}} <a href="/history">{{$.T.back_history}}</a></p>
 {{end}}
 <p class="card note" id="pending-note" role="status" hidden>{{.T.save_pending}}</p>
 
@@ -30,11 +30,11 @@
   <p id="zone-error" class="card note warn" role="status" hidden></p>
   <div id="zone-out">
     {{if .History}}{{if not .Saved}}
-    <form class="card save-bar" id="save-form" method="post" action="/historico">
+    <form class="card save-bar" id="save-form" method="post" action="/history">
       {{.CSRF}}<input type="hidden" name="report" id="save-report">
       {{if .User}}<button type="submit" class="btn" id="save">{{.T.save}}</button>
-      <p>{{.T.save_hint}} <a href="/historico">{{.T.save_where}}</a></p>
-      {{else}}<a class="btn" id="save-login" href="/login?next=/salvar">{{.T.save_login}}</a>
+      <p>{{.T.save_hint}} <a href="/history">{{.T.save_where}}</a></p>
+      {{else}}<a class="btn" id="save-login" href="/login?next=/save">{{.T.save_login}}</a>
       <p>{{.T.save_login_hint}}</p>{{end}}
     </form>
     {{end}}{{end}}

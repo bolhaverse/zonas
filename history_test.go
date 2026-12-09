@@ -97,31 +97,34 @@ const goodReport = `{"method":1,"races":[{"id":1,"name":"Virtual 5K","date":1645
  "hr":{"lt1":149,"lt2":166,"lt1lo":142,"lt1hi":156,"lt2lo":160,"lt2hi":172,"n":1},"best":1}}`
 
 func (h *hist) save(c *http.Cookie, rep string) *httptest.ResponseRecorder {
-	return h.do("POST", "/historico", url.Values{"report": {rep}}, "same-origin", c)
+	return h.do("POST", "/history", url.Values{"report": {rep}}, "same-origin", c)
 }
 
 func TestHistorySaveListOpenDelete(t *testing.T) {
 	h := newHist(t)
 	ana := h.login("ana")
-	if w := h.save(ana, goodReport); w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/historico?salvo=1" {
+	if w := h.save(ana, goodReport); w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/history?saved=1" {
 		t.Fatalf("save: %d %s", w.Code, w.Header().Get("Location"))
 	}
-	w := h.do("GET", "/historico", nil, "", ana)
+	if rows, err := h.s.st.list("local:ana"); err != nil || len(rows) != 1 {
+		t.Fatalf("owner key: %d rows, %v", len(rows), err)
+	}
+	w := h.do("GET", "/history", nil, "", ana)
 	body := w.Body.String()
-	for _, want := range []string{"Virtual 5K", "5:36", "6:35", "166 bpm", "149 bpm", "09/12/2026 10:00", "/historico/1", `data-date="2022-02-20"`} {
+	for _, want := range []string{"Virtual 5K", "5:36", "6:35", "166 bpm", "149 bpm", "09/12/2026 10:00", "/history/1", `data-date="2022-02-20"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("history page lacks %q", want)
 		}
 	}
 	// reopened: the page gets the report for zonas.js, and nothing but known fields
-	w = h.do("GET", "/historico/1", nil, "", ana)
+	w = h.do("GET", "/history/1", nil, "", ana)
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `id="zonas-saved"`) || !strings.Contains(w.Body.String(), `Virtual 5K`) {
 		t.Fatalf("open: %d", w.Code)
 	}
-	if w = h.do("POST", "/historico/1/apagar", url.Values{}, "same-origin", ana); w.Code != http.StatusSeeOther {
+	if w = h.do("POST", "/history/1/delete", url.Values{}, "same-origin", ana); w.Code != http.StatusSeeOther {
 		t.Fatalf("delete: %d", w.Code)
 	}
-	if w = h.do("GET", "/historico/1", nil, "", ana); w.Code != 404 {
+	if w = h.do("GET", "/history/1", nil, "", ana); w.Code != 404 {
 		t.Fatalf("deleted report still opens: %d", w.Code)
 	}
 }
@@ -130,34 +133,42 @@ func TestHistoryIsPrivate(t *testing.T) {
 	h := newHist(t)
 	ana, bia := h.login("ana"), h.login("bia")
 	h.save(ana, goodReport)
-	if w := h.do("GET", "/historico/1", nil, "", bia); w.Code != 404 {
+	if w := h.do("GET", "/history/1", nil, "", bia); w.Code != 404 {
 		t.Errorf("bia opened ana's report: %d", w.Code)
 	}
-	if w := h.do("POST", "/historico/1/apagar", url.Values{}, "same-origin", bia); w.Code != 404 {
+	if w := h.do("POST", "/history/1/delete", url.Values{}, "same-origin", bia); w.Code != 404 {
 		t.Errorf("bia deleted ana's report: %d", w.Code)
 	}
-	if w := h.do("GET", "/historico", nil, "", bia); strings.Contains(w.Body.String(), "Virtual 5K") {
+	if w := h.do("GET", "/history", nil, "", bia); strings.Contains(w.Body.String(), "Virtual 5K") {
 		t.Error("bia's list shows ana's report")
 	}
-	h.do("POST", "/historico/apagar-tudo", url.Values{}, "same-origin", bia)
-	if w := h.do("GET", "/historico/1", nil, "", ana); w.Code != 200 {
+	h.do("POST", "/history/delete-all", url.Values{}, "same-origin", bia)
+	if w := h.do("GET", "/history/1", nil, "", ana); w.Code != 200 {
 		t.Errorf("bia's delete-all took ana's report: %d", w.Code)
 	}
 }
 
 func TestHistoryNeedsSignInAndCSRF(t *testing.T) {
 	h := newHist(t)
-	if w := h.do("GET", "/historico", nil, "", nil); w.Code != http.StatusFound || !strings.HasPrefix(w.Header().Get("Location"), "/login?next=") {
+	if w := h.do("GET", "/history", nil, "", nil); w.Code != http.StatusFound || !strings.HasPrefix(w.Header().Get("Location"), "/login?next=") {
 		t.Errorf("anonymous history: %d %s", w.Code, w.Header().Get("Location"))
 	}
-	if w := h.save(nil, goodReport); w.Code == http.StatusSeeOther {
-		t.Error("anonymous save accepted")
+	// signed out (or the session expired): back to /save, where the page restores the races
+	if w := h.save(nil, goodReport); w.Header().Get("Location") != "/save?error=session" {
+		t.Errorf("anonymous save: %d %q", w.Code, w.Header().Get("Location"))
 	}
 	ana := h.login("ana")
-	if w := h.do("POST", "/historico", url.Values{"report": {goodReport}}, "cross-site", ana); w.Code == http.StatusSeeOther {
+	if w := h.do("POST", "/history", url.Values{"report": {goodReport}}, "cross-site", ana); w.Code == http.StatusSeeOther {
 		t.Error("cross-site save accepted")
 	}
-	if w := h.do("POST", "/historico/apagar-tudo", url.Values{}, "cross-site", ana); w.Code == http.StatusSeeOther {
+	// a refused report also goes back to /save, never to an error page that loses the races
+	if w := h.save(ana, `{"method":1,"races":[]}`); w.Header().Get("Location") != "/save?error=refused" {
+		t.Errorf("refused save: %d %q", w.Code, w.Header().Get("Location"))
+	}
+	if rows, _ := h.s.st.list("local:ana"); len(rows) != 0 {
+		t.Errorf("refused report stored: %d rows", len(rows))
+	}
+	if w := h.do("POST", "/history/delete-all", url.Values{}, "cross-site", ana); w.Code == http.StatusSeeOther {
 		t.Error("cross-site delete-all accepted")
 	}
 	// the tool itself stays open to everyone
@@ -211,11 +222,11 @@ func TestHistoryLimit(t *testing.T) {
 	h := newHist(t)
 	ana := h.login("ana")
 	for i := 0; i < maxReports; i++ {
-		if w := h.save(ana, goodReport); w.Header().Get("Location") != "/historico?salvo=1" {
+		if w := h.save(ana, goodReport); w.Header().Get("Location") != "/history?saved=1" {
 			t.Fatalf("save %d: %s", i, w.Header().Get("Location"))
 		}
 	}
-	if w := h.save(ana, goodReport); w.Header().Get("Location") != "/historico?cheio=1" {
+	if w := h.save(ana, goodReport); w.Header().Get("Location") != "/history?full=1" {
 		t.Fatalf("over the limit: %s", w.Header().Get("Location"))
 	}
 }
@@ -240,6 +251,21 @@ func TestAuthConfigFile(t *testing.T) {
 	if c.auth == nil || c.dataDir != dir {
 		t.Fatalf("auth not loaded: %+v", c)
 	}
+	// and the server really starts with it: OIDC, no roles, everyone the id lets in
+	st, err := openStore(filepath.Join(dir, "zonas.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	s := mustServer(t, c, nil, st)
+	h := s.routes()
+	for path, want := range map[string]int{"/": 200, "/save": 200, "/history": http.StatusFound} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", "https://zonas.bolha.tools"+path, nil))
+		if w.Code != want {
+			t.Errorf("%s: %d, want %d", path, w.Code, want)
+		}
+	}
 }
 
 func TestHistoryPagesHaveNothingInline(t *testing.T) {
@@ -247,7 +273,7 @@ func TestHistoryPagesHaveNothingInline(t *testing.T) {
 	ana := h.login("ana")
 	h.save(ana, goodReport)
 	h.save(ana, goodReport)
-	for _, path := range []string{"/", "/historico", "/historico/1", "/historico/apagar-tudo"} {
+	for _, path := range []string{"/", "/history", "/history/1", "/history/delete-all"} {
 		w := h.do("GET", path, nil, "", ana)
 		if w.Code != 200 {
 			t.Errorf("%s: %d", path, w.Code)
@@ -260,14 +286,14 @@ func TestHistoryPagesHaveNothingInline(t *testing.T) {
 	}
 }
 
-// Saving while signed out: the sign-in comes back to /salvar, where zonas.js restores the races.
+// Saving while signed out: the sign-in comes back to /save, where zonas.js restores the races.
 func TestSignInReturnsToSave(t *testing.T) {
 	h := newHist(t)
-	w := h.do("POST", "/login", url.Values{"name": {"ana"}, "password": {"correct horse battery ana"}, "next": {"/salvar"}}, "same-origin", nil)
-	if loc := w.Header().Get("Location"); loc != "/salvar" {
+	w := h.do("POST", "/login", url.Values{"name": {"ana"}, "password": {"correct horse battery ana"}, "next": {"/save"}}, "same-origin", nil)
+	if loc := w.Header().Get("Location"); loc != "/save" {
 		t.Fatalf("after sign-in: %d %q", w.Code, loc)
 	}
-	if w := h.do("GET", "/salvar", nil, "", h.login("ana")); w.Code != 200 || !strings.Contains(w.Body.String(), `id="save-form"`) {
-		t.Fatalf("/salvar: %d", w.Code)
+	if w := h.do("GET", "/save", nil, "", h.login("ana")); w.Code != 200 || !strings.Contains(w.Body.String(), `id="save-form"`) {
+		t.Fatalf("/save: %d", w.Code)
 	}
 }

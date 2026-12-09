@@ -546,24 +546,30 @@ if (saveForm) {
   saveForm.addEventListener('submit', (e) => {
     if (!last || last.error) { e.preventDefault(); return; }
     $('save-report').value = reportJSON(last);
+    stash(); // if the server refuses, /save brings the races back; the history page clears it
   });
   // not signed in: keep the races in this tab while the visitor goes to id.bolha.us and back
-  $('save-login')?.addEventListener('click', () => {
-    try { sessionStorage.setItem('zonas-pending', JSON.stringify(races.map(raceRecord))); } catch { /* private mode: they re-add the file */ }
-  });
+  $('save-login')?.addEventListener('click', stash);
+}
+function stash() {
+  try { sessionStorage.setItem('zonas-pending', JSON.stringify(races.map(raceRecord))); } catch { /* private mode: they re-add the file */ }
 }
 
 const saved = $('zonas-saved');
 if (saved) {
   try { loadRaces(JSON.parse(saved.textContent).races || []); } catch { /* a bad report shows an empty page */ }
-} else if (location.pathname === '/salvar') { // back from signing in (the sign-in only returns to a path)
+} else if (location.pathname === '/save') { // back from signing in (the sign-in only returns to a path)
   try {
     const pending = JSON.parse(sessionStorage.getItem('zonas-pending') || 'null');
     sessionStorage.removeItem('zonas-pending');
+    const why = new URLSearchParams(location.search).get('error');
     if (Array.isArray(pending) && pending.length) {
       loadRaces(pending);
-      $('pending-note').hidden = false;
-      queueMicrotask(() => $('save')?.focus());
+      const note = $('pending-note');
+      note.textContent = t({ refused: 'save_refused', server: 'save_server', session: 'save_session' }[why] || 'save_pending');
+      note.classList.toggle('warn', !!why);
+      note.hidden = false;
+      queueMicrotask(() => ($('save') || $('save-login'))?.focus());
     }
   } catch { /* nothing to bring back */ }
   history.replaceState(null, '', '/');

@@ -25,7 +25,7 @@ Run it: `go run .` and open http://127.0.0.1:8080. Settings are ZONAS_* variable
 | `i18n.go` | every text in pt and en; language from `?lang=`, cookie, Accept-Language, ZONAS_LANG |
 | `store.go` | SQLite (goweb/sqlitekit): the `reports` table, every query by owner |
 | `report.go` | what a saved report may hold, strict decoding and range checks |
-| `history.go` | `/historico` pages: list, save, reopen, delete one, delete all; `/salvar` |
+| `history.go` | `/history` pages: list, save, reopen, delete one, delete all; `/save` |
 | `assets/zonas-history.js` | the history page: km/mi and the trend chart |
 | `version.go` | version `X.Y.Z-BUILD` from `VERSION` + CI build number; releases from `CHANGELOG.md` |
 | `internal/relnotes/` | copy of open/gcn/relnotes (update with its `sync.sh`, never by hand) |

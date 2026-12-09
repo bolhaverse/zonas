@@ -30,14 +30,14 @@
       {{range .Rows}}
       <tr data-date="{{.Date}}" data-lt1="{{.LT1S}}" data-lt2="{{.LT2S}}">
         <th scope="row">{{.When}}{{if .Old}} <span class="pill">{{$.T.h_old}}</span>{{end}}</th>
-        <td class="num"><span class="pace" data-speed="{{.LT1S}}">{{.LT1}}</span> <span class="u dim">/km</span>{{if .HR1}}<br><span class="dim">{{.HR1}} bpm</span>{{end}}</td>
-        <td class="num"><span class="pace" data-speed="{{.LT2S}}">{{.LT2}}</span> <span class="u dim">/km</span>{{if .HR2}}<br><span class="dim">{{.HR2}} bpm</span>{{end}}</td>
+        <td class="num" data-label="LT1"><span class="pace" data-speed="{{.LT1S}}">{{.LT1}}</span> <span class="u dim">/km</span>{{if .HR1}}<br><span class="dim">{{.HR1}} bpm</span>{{end}}</td>
+        <td class="num" data-label="LT2"><span class="pace" data-speed="{{.LT2S}}">{{.LT2}}</span> <span class="u dim">/km</span>{{if .HR2}}<br><span class="dim">{{.HR2}} bpm</span>{{end}}</td>
         <td>{{.Best}}</td>
-        <td class="num">{{.Races}}</td>
-        <td class="acts">
-          <a class="btn secondary" href="/historico/{{.ID}}">{{$.T.h_open}}</a>
-          <form method="post" action="/historico/{{.ID}}/apagar">{{$.CSRF}}<button type="submit" class="btn secondary danger" aria-label="{{$.T.h_delete}} {{.When}}">{{$.T.h_delete}}</button></form>
-        </td>
+        <td class="num" data-label="{{$.T.h_races}}">{{.Races}}</td>
+        <td class="act-cell"><div class="acts">
+          <a class="btn secondary" href="/history/{{.ID}}">{{$.T.h_open}}</a>
+          <form method="post" action="/history/{{.ID}}/delete">{{$.CSRF}}<button type="submit" class="btn secondary danger" aria-label="{{$.T.h_delete}} {{.When}}">{{$.T.h_delete}}</button></form>
+        </div></td>
       </tr>
       {{end}}
       </tbody>
@@ -52,6 +52,6 @@
 <section class="card credits" aria-labelledby="what-h">
   <h2 id="what-h">{{.T.h_what_title}}</h2>
   <p>{{.T.h_what}}</p>
-  {{if .Hist}}{{if .Hist.Rows}}<p><a class="btn secondary danger" href="/historico/apagar-tudo">{{.T.h_delete_all}}</a></p>{{end}}{{end}}
+  {{if .Hist}}{{if .Hist.Rows}}<p><a class="btn secondary danger" href="/history/delete-all">{{.T.h_delete_all}}</a></p>{{end}}{{end}}
 </section>
 {{template "foot" .}}

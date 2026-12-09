@@ -23,7 +23,8 @@ function trend() {
     .map((r) => ({ date: r.dataset.date, lt1: Number(r.dataset.lt1), lt2: Number(r.dataset.lt2) }))
     .sort((a, b) => a.date.localeCompare(b.date)); // by the race's day, not the day it was saved
   if (rows.length < 2) return;
-  const W = 760, H = 260, L = 64, R = 20, T = 18, B = 40;
+  // drawn at the box's own width, so the labels keep their size on a phone
+  const W = Math.round(Math.min(760, Math.max(300, box.clientWidth || 760))), H = W < 500 ? 220 : 260, L = 64, R = 20, T = 18, B = 40;
   const ps = rows.flatMap((r) => [paceS(r.lt1, unit), paceS(r.lt2, unit)]);
   let lo = Math.min(...ps), hi = Math.max(...ps);
   const pad = Math.max(10, (hi - lo) * 0.12);
@@ -38,10 +39,11 @@ function trend() {
     svg.append(s('line', { class: 'grid', x1: L, x2: W - R, y1: Y(v), y2: Y(v) }));
     svg.append(s('text', { class: 'tick', x: L - 10, y: Y(v) + 4, 'text-anchor': 'end' }, fmtPace(v)));
   }
-  const every = Math.ceil(rows.length / 6);
+  const every = Math.ceil(rows.length / (W < 500 ? 3 : 6));
   rows.forEach((r, i) => {
     if (i % every === 0 || i === rows.length - 1) {
-      svg.append(s('text', { class: 'tick', x: X(i), y: H - B + 22, 'text-anchor': 'middle' }, r.date.split('-').reverse().join('/')));
+      const anchor = i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle';
+      svg.append(s('text', { class: 'tick', x: X(i), y: H - B + 22, 'text-anchor': anchor }, r.date.split('-').reverse().join('/')));
     }
   });
   for (const [key, cls, name] of [['lt1', 'c-easy', 'LT1'], ['lt2', 'c-thr', 'LT2']]) {
@@ -72,3 +74,7 @@ if (sel) {
   sel.addEventListener('click', (e) => { const b = e.target.closest('[data-unit]'); if (b) setUnit(b.dataset.unit); });
 }
 setUnit(unit);
+// the report reached the server: the copy kept in the tab for a refused save can go
+if (new URLSearchParams(location.search).has('saved')) {
+  try { sessionStorage.removeItem('zonas-pending'); } catch { /* nothing kept */ }
+}

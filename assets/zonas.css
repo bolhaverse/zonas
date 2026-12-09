@@ -179,7 +179,11 @@ button.icon:hover{color:var(--text);border-color:var(--border-strong)}
 @media (max-width:720px){
   .hist thead{display:none}
   .hist tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--border)}
-  .hist th[scope=row],.hist .acts{grid-column:1/-1}
-  .hist td,.hist th{padding:2px 0;text-align:left!important}
+  .hist th[scope=row],.hist .act-cell{grid-column:1/-1}
+  .hist td,.hist th{padding:2px 0;text-align:left!important;border-bottom:0}
+  .hist td[data-label]::before{content:attr(data-label) ": ";color:var(--text-dim)}
+  .hist tbody tr:last-child{border-bottom:0}
   .hist .acts{justify-content:flex-start}
 }
+.hist tbody tr:last-child th,.hist tbody tr:last-child td{border-bottom:0}
+.hist tbody th{background:none}

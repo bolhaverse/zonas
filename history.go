@@ -68,12 +68,22 @@ func (s *server) historyRoutes(mux *http.ServeMux) {
 			h(w, r, u.Key())
 		})
 	}
-	mux.Handle("GET /historico", signed(s.handleHistory))
-	mux.Handle("POST /historico", s.auth.CSRF(signed(s.handleSave)))
-	mux.Handle("GET /historico/{id}", signed(s.handleOpen))
-	mux.Handle("POST /historico/{id}/apagar", s.auth.CSRF(signed(s.handleDelete)))
-	mux.Handle("GET /historico/apagar-tudo", signed(s.handleDeleteAllPage))
-	mux.Handle("POST /historico/apagar-tudo", s.auth.CSRF(signed(s.handleDeleteAll)))
+	mux.Handle("GET /history", signed(s.handleHistory))
+	// Saving never ends on an error page: the races exist only in the visitor's tab, so every
+	// refusal goes back to /save, where zonas.js restores them from sessionStorage. Never to
+	// /login: the hop on to id.bolha.us would follow a form POST, which form-action blocks.
+	mux.Handle("POST /history", s.auth.CSRF(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u, ok := s.auth.User(r)
+		if !ok {
+			http.Redirect(w, r, "/save?error=session", http.StatusSeeOther)
+			return
+		}
+		s.handleSave(w, r, u.Key())
+	})))
+	mux.Handle("GET /history/{id}", signed(s.handleOpen))
+	mux.Handle("POST /history/{id}/delete", s.auth.CSRF(signed(s.handleDelete)))
+	mux.Handle("GET /history/delete-all", signed(s.handleDeleteAllPage))
+	mux.Handle("POST /history/delete-all", s.auth.CSRF(signed(s.handleDeleteAll)))
 }
 
 func (s *server) when(t time.Time, lang string) string {
@@ -122,15 +132,18 @@ func (s *server) handleHistory(w http.ResponseWriter, r *http.Request, owner str
 	p.Hist = hv
 	q := r.URL.Query()
 	switch {
-	case q.Get("salvo") != "":
+	case q.Get("saved") != "":
 		p.Message = p.T["h_saved"]
-	case q.Get("apagado") != "":
+	case q.Get("deleted") != "":
 		p.Message = p.T["h_deleted"]
-	case q.Get("apagados") != "":
-		if n, err := strconv.Atoi(q.Get("apagados")); err == nil && n >= 0 {
+	case q.Get("deleted-all") != "":
+		if n, err := strconv.Atoi(q.Get("deleted-all")); err == nil && n >= 0 {
 			p.Message = strings.ReplaceAll(p.T["h_deleted_all"], "{n}", strconv.Itoa(n))
+			if n == 1 {
+				p.Message = p.T["h_deleted_one"]
+			}
 		}
-	case q.Get("cheio") != "":
+	case q.Get("full") != "":
 		p.Message = strings.ReplaceAll(p.T["h_full"], "{n}", strconv.Itoa(maxReports))
 	}
 	s.render(w, http.StatusOK, "history.html", p)
@@ -139,24 +152,25 @@ func (s *server) handleHistory(w http.ResponseWriter, r *http.Request, owner str
 func (s *server) handleSave(w http.ResponseWriter, r *http.Request, owner string) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxReportBytes*2) // the form encoding roughly doubles it
 	if err := r.ParseForm(); err != nil {
-		s.renderError(w, r, http.StatusRequestEntityTooLarge)
+		log.Printf("history save refused: form: %v", err)
+		http.Redirect(w, r, "/save?error=refused", http.StatusSeeOther)
 		return
 	}
 	rep, data, err := parseReport(strings.NewReader(r.PostFormValue("report")))
 	if err != nil {
 		log.Printf("history save refused: %v", err)
-		s.renderError(w, r, http.StatusBadRequest)
+		http.Redirect(w, r, "/save?error=refused", http.StatusSeeOther)
 		return
 	}
 	_, err = s.st.add(owner, s.now(), rep, data)
 	switch {
 	case errors.Is(err, errTooMany):
-		http.Redirect(w, r, "/historico?cheio=1", http.StatusSeeOther)
+		http.Redirect(w, r, "/history?full=1", http.StatusSeeOther)
 	case err != nil:
 		log.Printf("history save: %v", err)
-		s.renderError(w, r, http.StatusInternalServerError)
+		http.Redirect(w, r, "/save?error=server", http.StatusSeeOther)
 	default:
-		http.Redirect(w, r, "/historico?salvo=1", http.StatusSeeOther)
+		http.Redirect(w, r, "/history?saved=1", http.StatusSeeOther)
 	}
 }
 
@@ -207,7 +221,7 @@ func (s *server) handleDelete(w http.ResponseWriter, r *http.Request, owner stri
 		s.renderError(w, r, http.StatusNotFound)
 		return
 	}
-	http.Redirect(w, r, "/historico?apagado=1", http.StatusSeeOther)
+	http.Redirect(w, r, "/history?deleted=1", http.StatusSeeOther)
 }
 
 func (s *server) handleDeleteAllPage(w http.ResponseWriter, r *http.Request, owner string) {
@@ -229,5 +243,5 @@ func (s *server) handleDeleteAll(w http.ResponseWriter, r *http.Request, owner s
 		s.renderError(w, r, http.StatusInternalServerError)
 		return
 	}
-	http.Redirect(w, r, "/historico?apagados="+strconv.FormatInt(n, 10), http.StatusSeeOther)
+	http.Redirect(w, r, "/history?deleted-all="+strconv.FormatInt(n, 10), http.StatusSeeOther)
 }

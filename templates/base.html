@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{.T.page_title}}</title>
+<title>{{if .Hist}}{{.T.h_title}} · zonas{{else}}{{.T.page_title}}{{end}}</title>
 <meta name="description" content="{{.T.lede}}">
 <link rel="stylesheet" href="/assets/style.css?v={{.Version}}">
 <link rel="stylesheet" href="/assets/zonas.css?v={{.Version}}">{{if .Index}}
@@ -16,7 +16,7 @@
   <a class="brand" href="/"><span class="bubble"></span>{{.T.title}}</a>
   <nav class="toplinks">
     {{if or .Index .Unitsel}}<span class="unitsel" id="unitsel" role="group" aria-label="{{.T.units}}" hidden><button type="button" class="pill" data-unit="km" aria-pressed="true">{{.T.unit_km}}</button><button type="button" class="pill" data-unit="mi" aria-pressed="false">{{.T.unit_mi}}</button></span>
-    {{end}}{{if .History}}{{if .User}}<a class="toggle" href="/historico"{{if eq .Path "/historico"}} aria-current="page"{{end}}>{{.T.history}}</a>
+    {{end}}{{if .History}}{{if .User}}<a class="toggle" href="/history"{{if eq .Path "/history"}} aria-current="page"{{end}}>{{.T.history}}</a>
     <form class="signout" method="post" action="/logout">{{.CSRF}}<button type="submit" class="toggle">{{.T.signout}}</button></form>
     {{else}}<a class="toggle" href="/login?next={{.Next}}">{{.T.signin}}</a>
     {{end}}{{end}}<a class="toggle" href="/release-notes"{{if .Notes}} aria-current="page"{{end}}>{{.T.notes}}</a>

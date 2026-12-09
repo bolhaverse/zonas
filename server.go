@@ -61,7 +61,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(assets)))
 	mux.HandleFunc("GET /{$}", s.handleIndex)
 	if s.auth != nil {
-		mux.HandleFunc("GET /salvar", s.handleIndex) // the tool again, after signing in to save: zonas.js brings the races back
+		mux.HandleFunc("GET /save", s.handleIndex) // the tool again, after signing in to save: zonas.js brings the races back
 		s.auth.Register(mux)
 		s.historyRoutes(mux)
 	}
