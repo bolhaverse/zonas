@@ -9,17 +9,39 @@ import (
 	"net/http"
 	"runtime/debug"
 	"strings"
+	"time"
 
 	"gitlab.gutocarvalho.net/open/bolha/zonas/internal/relnotes"
+	"gitlab.gutocarvalho.net/open/gcn/goweb/auth"
 )
 
 type server struct {
 	cfg  config
 	tmpl *template.Template
+	st   *store     // nil without sign-in: no history
+	auth *auth.Auth // nil without sign-in
+	now  func() time.Time
 }
 
-func newServer(cfg config, tmpl *template.Template) *server {
-	return &server{cfg: cfg, tmpl: tmpl}
+func newServer(cfg config, tmpl *template.Template, st *store) (*server, error) {
+	s := &server{cfg: cfg, tmpl: tmpl, st: st, now: time.Now}
+	if cfg.auth == nil || st == nil {
+		return s, nil
+	}
+	ac := *cfg.auth
+	ac.Title, ac.Family, ac.Version = "zonas", cfg.family, version
+	ac.Lang = s.language
+	ac.OnError = func(w http.ResponseWriter, r *http.Request, status int, _ string) { s.renderError(w, r, status) }
+	ac.OnEvent = func(_ *http.Request, e auth.Event) {
+		// account ids only: never the account's reports, names or tokens
+		log.Printf("auth %s %s:%s %s", e.Kind, e.Source, e.Account, e.Detail)
+	}
+	a, err := auth.New(ac)
+	if err != nil {
+		return nil, err
+	}
+	s.auth = a
+	return s, nil
 }
 
 func (s *server) routes() http.Handler {
@@ -38,6 +60,11 @@ func (s *server) routes() http.Handler {
 	}
 	mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(assets)))
 	mux.HandleFunc("GET /{$}", s.handleIndex)
+	if s.auth != nil {
+		mux.HandleFunc("GET /salvar", s.handleIndex) // the tool again, after signing in to save: zonas.js brings the races back
+		s.auth.Register(mux)
+		s.historyRoutes(mux)
+	}
 	mux.HandleFunc("GET /release-notes", s.handleNotes)
 	mux.Handle("GET /release-notes.json", relnotes.JSONHandler("zonas", version, releases))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -97,14 +124,33 @@ type page struct {
 	Path     string
 	Notes    bool
 	Index    bool              // the tool page: loads zonas.js and its texts
+	Unitsel  bool              // the km/mi switch without the tool (the history page)
 	JS       map[string]string // texts for zonas.js, rendered as JSON
 	Releases template.HTML
 	Status   int
+
+	// sign-in and history (only when configured)
+	History bool          // the app keeps a history: show the sign-in link and the save button
+	User    *auth.User    // signed in, if anyone
+	CSRF    template.HTML // hidden input for the page's forms
+	Next    string        // where /login comes back to
+	Saved   *savedView    // a report reopened from the history
+	Hist    *historyView  // the history page
+	Message string        // a one-line notice (saved, deleted)
+	Count   int           // for the delete-everything page
 }
 
 func (s *server) newPage(w http.ResponseWriter, r *http.Request) page {
 	lang := s.language(w, r)
-	return page{Lang: lang, Family: s.cfg.family, T: translations[lang], Version: version, Path: r.URL.Path}
+	p := page{Lang: lang, Family: s.cfg.family, T: translations[lang], Version: version, Path: r.URL.Path, Next: r.URL.Path}
+	if s.auth != nil {
+		p.History = true
+		if u, ok := s.auth.User(r); ok {
+			p.User = &u
+		}
+		p.CSRF = s.auth.CSRFInput(w, r)
+	}
+	return p
 }
 
 func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {

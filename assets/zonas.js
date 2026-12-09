@@ -509,4 +509,63 @@ $('masto-native').addEventListener('click', async () => {
   const file = new File([await pngBlob(last)], `zonas-${stamp()}.png`, { type: 'image/png' });
   navigator.share({ files: [file], text: $('masto-text').value }).catch(() => null);
 });
+
+// ---- history: save, keep the races across sign-in, reopen a saved report -------
+// Only these fields leave the page, and only on "save" (decision 0003). The server
+// refuses any other field, so a track can never ride along.
+
+const num4 = (x) => (x == null ? null : Math.round(x * 1e4) / 1e4);
+function raceRecord(r) {
+  const a = r.a;
+  return {
+    id: r.id, name: String(r.name || '').slice(0, 120), date: r.date ?? null,
+    a: {
+      distM: num4(a.distM), movingS: num4(a.movingS), flatRatio: num4(a.flatRatio), climb: num4(a.climb),
+      climbPerKm: num4(a.climbPerKm), hasEle: !!a.hasEle, hrSteady: num4(a.hrSteady), hrFlag: a.hrFlag ?? null,
+    },
+    distance: r.distance, standard: !!r.standard, confirmed: !!r.confirmed, other: !!r.other,
+    time: r.time, trail: !!r.trail, use: !!r.use,
+  };
+}
+function reportJSON(z) {
+  const b = (x) => ({ speed: num4(x.speed), lo: num4(x.lo), hi: num4(x.hi) });
+  const hr = z.hr && {
+    lt1: num4(z.hr.lt1), lt2: num4(z.hr.lt2), lt1lo: num4(z.hr.lt1lo), lt1hi: num4(z.hr.lt1hi),
+    lt2lo: num4(z.hr.lt2lo), lt2hi: num4(z.hr.lt2hi), n: z.hr.n,
+  };
+  return JSON.stringify({ method: 1, races: races.map(raceRecord), result: { lt1: b(z.lt1), lt2: b(z.lt2), hr: hr || null, best: z.best?.id ?? null } });
+}
+function loadRaces(list) {
+  races = list.map((r) => ({ ...r, a: { ...r.a } }));
+  nextId = races.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+  $('drop-title').textContent = t(races.length ? 'add_more' : 'drop_title');
+}
+
+const saveForm = $('save-form');
+if (saveForm) {
+  saveForm.addEventListener('submit', (e) => {
+    if (!last || last.error) { e.preventDefault(); return; }
+    $('save-report').value = reportJSON(last);
+  });
+  // not signed in: keep the races in this tab while the visitor goes to id.bolha.us and back
+  $('save-login')?.addEventListener('click', () => {
+    try { sessionStorage.setItem('zonas-pending', JSON.stringify(races.map(raceRecord))); } catch { /* private mode: they re-add the file */ }
+  });
+}
+
+const saved = $('zonas-saved');
+if (saved) {
+  try { loadRaces(JSON.parse(saved.textContent).races || []); } catch { /* a bad report shows an empty page */ }
+} else if (location.pathname === '/salvar') { // back from signing in (the sign-in only returns to a path)
+  try {
+    const pending = JSON.parse(sessionStorage.getItem('zonas-pending') || 'null');
+    sessionStorage.removeItem('zonas-pending');
+    if (Array.isArray(pending) && pending.length) {
+      loadRaces(pending);
+      $('pending-note').hidden = false;
+      queueMicrotask(() => $('save')?.focus());
+    }
+  } catch { /* nothing to bring back */ }
+  history.replaceState(null, '', '/');
+}
 render();

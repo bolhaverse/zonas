@@ -12,5 +12,6 @@ published as `registry.gutocarvalho.net/images/zonas:<version>-<build>`.
 - Export your zones as a picture (PNG) or a one-page PDF, made in your browser in the page's current theme; only the numbers go in, never a race name, date or place.
 - Post to Mastodon: type your instance and the post opens there with the text ready (you still review and publish it). The link cannot carry the picture, so you attach the PNG yourself; a button copies a description (ALT) for it. On phones you can share the picture and the text together.
 - Sources and credit sit in a box at reading size.
+- History: sign in with your bolha account (id.bolha.us) to save a report, see your saved reports with LT1 and LT2 over time (on the day of the race that set them), reopen one, delete one or everything. Only numbers are kept, never the file or the GPS track; the page says exactly what. Using the tool needs no account.
 - Files are read in your browser: nothing is sent to the server.
 - Inspired by Göran Winblad's Zone Finder (goranwinblad.se/zonefinder).

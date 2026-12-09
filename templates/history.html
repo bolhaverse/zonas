@@ -1,0 +1,57 @@
+{{template "head" .}}
+<section class="hero">
+  <p class="kicker">{{.T.kicker}}</p>
+  <h1>{{.T.h_title}}</h1>
+  <p class="lede">{{.T.h_lede}}</p>
+</section>
+{{if .Message}}<p class="card note" role="status">{{.Message}}</p>{{end}}
+{{with .Hist}}
+{{if .Rows}}
+{{if .Trend}}
+<section class="card trend" aria-labelledby="trend-h">
+  <h2 id="trend-h">{{$.T.h_trend}}</h2>
+  <p class="dim">{{$.T.h_trend_note}}</p>
+  <div class="chart" id="trend"></div>
+</section>
+{{end}}
+<section aria-labelledby="list-h">
+  <div class="cat"><h2 id="list-h">{{$.T.h_list}} · {{len .Rows}}</h2><span class="rule"></span></div>
+  <div class="card int-wrap">
+    <table class="hist" id="hist">
+      <thead><tr>
+        <th scope="col">{{$.T.h_when}}</th>
+        <th scope="col" class="num">LT1</th>
+        <th scope="col" class="num">LT2</th>
+        <th scope="col">{{$.T.h_best}}</th>
+        <th scope="col" class="num">{{$.T.h_races}}</th>
+        <th scope="col"><span class="sr">{{$.T.h_actions}}</span></th>
+      </tr></thead>
+      <tbody>
+      {{range .Rows}}
+      <tr data-date="{{.Date}}" data-lt1="{{.LT1S}}" data-lt2="{{.LT2S}}">
+        <th scope="row">{{.When}}{{if .Old}} <span class="pill">{{$.T.h_old}}</span>{{end}}</th>
+        <td class="num"><span class="pace" data-speed="{{.LT1S}}">{{.LT1}}</span> <span class="u dim">/km</span>{{if .HR1}}<br><span class="dim">{{.HR1}} bpm</span>{{end}}</td>
+        <td class="num"><span class="pace" data-speed="{{.LT2S}}">{{.LT2}}</span> <span class="u dim">/km</span>{{if .HR2}}<br><span class="dim">{{.HR2}} bpm</span>{{end}}</td>
+        <td>{{.Best}}</td>
+        <td class="num">{{.Races}}</td>
+        <td class="acts">
+          <a class="btn secondary" href="/historico/{{.ID}}">{{$.T.h_open}}</a>
+          <form method="post" action="/historico/{{.ID}}/apagar">{{$.CSRF}}<button type="submit" class="btn secondary danger" aria-label="{{$.T.h_delete}} {{.When}}">{{$.T.h_delete}}</button></form>
+        </td>
+      </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{if .Full}}<p class="card note warn">{{$.T.h_full | fill "n" (printf "%d" .Max)}}</p>{{end}}
+</section>
+{{else}}
+<p class="card note">{{$.T.h_empty}} <a href="/">{{$.T.h_empty_link}}</a></p>
+{{end}}
+{{end}}
+<section class="card credits" aria-labelledby="what-h">
+  <h2 id="what-h">{{.T.h_what_title}}</h2>
+  <p>{{.T.h_what}}</p>
+  {{if .Hist}}{{if .Hist.Rows}}<p><a class="btn secondary danger" href="/historico/apagar-tudo">{{.T.h_delete_all}}</a></p>{{end}}{{end}}
+</section>
+{{template "foot" .}}

@@ -17,7 +17,7 @@ func testServer(t *testing.T) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(newServer(config{listen: ":0", lang: "en", family: "bolha"}, tmpl).routes())
+	ts := httptest.NewServer(mustServer(t, config{listen: ":0", lang: "en", family: "bolha"}, tmpl, nil).routes())
 	t.Cleanup(ts.Close)
 	return ts
 }
@@ -212,7 +212,7 @@ func TestFamily(t *testing.T) {
 		t.Fatal(err)
 	}
 	for fam, link := range map[string]string{"bolha": "https://bolha.io", "gcn": "https://gutocarvalho.net"} {
-		ts := httptest.NewServer(newServer(config{listen: ":0", lang: "en", family: fam}, tmpl).routes())
+		ts := httptest.NewServer(mustServer(t, config{listen: ":0", lang: "en", family: fam}, tmpl, nil).routes())
 		_, body := get(t, ts.URL+"/")
 		ts.Close()
 		for _, want := range []string{`data-family="` + fam + `"`, `href="` + link + `"`, `class="bubble"`, `class="kicker"`, "<em>"} {

@@ -20,9 +20,13 @@ Run it: `go run .` and open http://127.0.0.1:8080. Settings are ZONAS_* variable
 
 | File | What it holds |
 |---|---|
-| `main.go` | config from env (ZONAS_LISTEN, ZONAS_LANG, ZONAS_FAMILY), `-healthcheck`, the HTTP server with its timeouts, graceful shutdown |
+| `main.go` | config from env (ZONAS_LISTEN, ZONAS_LANG, ZONAS_FAMILY, ZONAS_DATA, sign-in via ZONAS_AUTH_CONFIG), `-healthcheck`, the HTTP server with its timeouts, graceful shutdown |
 | `server.go` | routes, security headers, panic recovery, page rendering, error pages |
 | `i18n.go` | every text in pt and en; language from `?lang=`, cookie, Accept-Language, ZONAS_LANG |
+| `store.go` | SQLite (goweb/sqlitekit): the `reports` table, every query by owner |
+| `report.go` | what a saved report may hold, strict decoding and range checks |
+| `history.go` | `/historico` pages: list, save, reopen, delete one, delete all; `/salvar` |
+| `assets/zonas-history.js` | the history page: km/mi and the trend chart |
 | `version.go` | version `X.Y.Z-BUILD` from `VERSION` + CI build number; releases from `CHANGELOG.md` |
 | `internal/relnotes/` | copy of open/gcn/relnotes (update with its `sync.sh`, never by hand) |
 | `templates/` | `base.html` (head/foot), one file per page, `error.html` |
@@ -41,7 +45,7 @@ Run it: `go run .` and open http://127.0.0.1:8080. Settings are ZONAS_* variable
 
 ## Rules a change must keep
 
-0. **Race files never leave the browser** ([ADR 0002](docs/decisions/0002-math-in-the-browser.md)): no upload endpoint, no request to another host (sharing is a link the visitor clicks: their Mastodon instance gets the text, never the file). Never commit a real race file (GPS + heart rate) as a fixture: use numbers or a synthetic track.
+0. **Race files never leave the browser** ([ADR 0002](docs/decisions/0002-math-in-the-browser.md)): no upload endpoint, no request to another host (sharing is a link the visitor clicks: their Mastodon instance gets the text, never the file). A saved report holds numbers only, decoded strictly (`report.go`); every history query has the owner (`TestHistoryIsPrivate`); the tool itself never needs a session ([ADR 0003](docs/decisions/0003-history-with-bolha-sign-in.md)). Never commit a real race file (GPS + heart rate) as a fixture: use numbers or a synthetic track.
 
 1. **Security headers on every response**, errors and assets included: strict CSP with no
    `unsafe-inline`, `nosniff`, `Referrer-Policy`, frame denial (`TestSecurityHeadersEverywhere`).

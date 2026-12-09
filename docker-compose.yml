@@ -12,3 +12,5 @@ services:
     mem_limit: 128m
     ports:
       - "127.0.0.1:8080:8080"
+    volumes:
+      - ./data:/data   # the history (zonas.db); owned by 65532

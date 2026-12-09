@@ -1,6 +1,6 @@
-// zonas is the starting point of our Go web apps: one static binary, server-rendered
-// pages in PT and EN, release notes from CHANGELOG.md and the headers and limits every
-// app needs. Replace this comment with what the app does. See README.md.
+// zonas: training zones from your own races. The arithmetic runs in the browser; the
+// server serves the page and, for people signed in with their bolha account
+// (id.bolha.us), keeps the reports they choose to save. See README.md.
 package main
 
 import (
@@ -14,8 +14,12 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
+	_ "time/tzdata" // the history shows times in America/Sao_Paulo; distroless has no zoneinfo
+
+	"gitlab.gutocarvalho.net/open/gcn/goweb/auth"
 )
 
 //go:embed templates/*.html
@@ -25,11 +29,14 @@ var templateFS embed.FS
 var assetFS embed.FS
 
 // config holds every setting. All of them come from ZONAS_* environment variables
-// (see .env.example); nothing is read from disk.
+// (see .env.example), plus the sign-in file ZONAS_AUTH_CONFIG names.
 type config struct {
-	listen string // address to listen on, host:port; ":8080" listens on every address
-	lang   string // language when the browser asks for neither pt nor en
-	family string // bolha (yellow) or gcn (red): the look, see VISUAL.md
+	listen  string // address to listen on, host:port; ":8080" listens on every address
+	lang    string // language when the browser asks for neither pt nor en
+	family  string // bolha (yellow) or gcn (red): the look, see VISUAL.md
+	dataDir string // the SQLite file lives here (ZONAS_DATA)
+	// auth is nil when no sign-in is configured: the tool works, without the history.
+	auth *auth.Config
 }
 
 func env(key, fallback string) string {
@@ -53,6 +60,14 @@ func loadConfig() (config, error) {
 	}
 	if _, ok := translations[c.lang]; !ok {
 		return c, fmt.Errorf("ZONAS_LANG must be pt or en, got %q", c.lang)
+	}
+	c.dataDir = env("ZONAS_DATA", "/data")
+	if os.Getenv("ZONAS_AUTH_CONFIG") != "" || os.Getenv("ZONAS_AUTH") != "" {
+		ac, err := auth.FromEnv("ZONAS", os.Getenv, c.dataDir)
+		if err != nil {
+			return c, err
+		}
+		c.auth = &ac
 	}
 	return c, nil
 }
@@ -104,9 +119,20 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	var st *store
+	if cfg.auth != nil {
+		if st, err = openStore(filepath.Join(cfg.dataDir, "zonas.db")); err != nil {
+			log.Fatalf("database in ZONAS_DATA=%s: %v", cfg.dataDir, err)
+		}
+		defer st.Close()
+	}
+	s, err := newServer(cfg, tmpl, st)
+	if err != nil {
+		log.Fatal(err)
+	}
 	srv := &http.Server{
 		Addr:              cfg.listen,
-		Handler:           newServer(cfg, tmpl).routes(),
+		Handler:           s.routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      30 * time.Second, // keep every handler's own budget below this
@@ -123,7 +149,7 @@ func main() {
 			log.Printf("shutdown: %v", err)
 		}
 	}()
-	log.Printf("zonas %s listening on %s", version, cfg.listen)
+	log.Printf("zonas %s listening on %s (history %s)", version, cfg.listen, map[bool]string{true: "on", false: "off: no ZONAS_AUTH_CONFIG"}[st != nil])
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}

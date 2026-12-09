@@ -38,6 +38,11 @@ Results can be copied as text, downloaded as PNG or PDF (a picture, made in the 
 posted to Mastodon through the visitor's own instance (a share link; the picture is attached by
 hand).
 
+Signed in with a bolha account (id.bolha.us), a report can be saved to a personal history:
+the list, LT1 and LT2 over time, reopen, delete one or everything. Only numbers are kept, never the
+file or the track ([ADR 0003](docs/decisions/0003-history-with-bolha-sign-in.md)). The tool itself
+needs no account.
+
 See [docs/decisions/0002-math-in-the-browser.md](docs/decisions/0002-math-in-the-browser.md).
 
 Open the site. Pages are in Portuguese and English: the browser's language is used, and the

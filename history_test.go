@@ -1,0 +1,273 @@
+package main
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"gitlab.gutocarvalho.net/open/gcn/goweb/auth"
+)
+
+func mustServer(t *testing.T, cfg config, tmpl interface{ Name() string }, st *store) *server {
+	t.Helper()
+	tp, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := newServer(cfg, tp, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// hist is a server with the history on, signing in with local accounts (the real app
+// uses id.bolha.us; the history only sees auth.User, whichever provider made it).
+type hist struct {
+	t *testing.T
+	h http.Handler
+	s *server
+}
+
+func newHist(t *testing.T) *hist {
+	t.Helper()
+	dir := t.TempDir()
+	st, err := openStore(filepath.Join(dir, "zonas.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	users := &auth.FileStore{Path: filepath.Join(dir, "users.json")}
+	for _, n := range []string{"ana", "bia"} {
+		if err := auth.RunCLI(users, []string{"add", n, "viewer", "--password-stdin"}, strings.NewReader("correct horse battery "+n+"\n"), io.Discard); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ac := auth.Config{App: "zonas", BaseURL: "https://zonas.test", Secret: []byte(strings.Repeat("s", 32)),
+		Providers: []auth.Provider{&auth.Local{ProviderInfo: auth.ProviderInfo{ID: "local"}, Store: users, Key: []byte(strings.Repeat("k", 32))}}}
+	cfg := config{listen: ":0", lang: "pt", family: "bolha", dataDir: dir, auth: &ac}
+	s := mustServer(t, cfg, nil, st)
+	s.now = func() time.Time { return time.Date(2026, 12, 9, 13, 0, 0, 0, time.UTC) }
+	return &hist{t: t, h: s.routes(), s: s}
+}
+
+func (h *hist) do(method, path string, form url.Values, site string, c *http.Cookie) *httptest.ResponseRecorder {
+	var body io.Reader
+	if form != nil {
+		body = strings.NewReader(form.Encode())
+	}
+	r := httptest.NewRequest(method, "https://zonas.test"+path, body)
+	if form != nil {
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	if site != "" {
+		r.Header.Set("Sec-Fetch-Site", site)
+	}
+	if c != nil {
+		r.AddCookie(c)
+	}
+	w := httptest.NewRecorder()
+	h.h.ServeHTTP(w, r)
+	return w
+}
+
+func (h *hist) login(name string) *http.Cookie {
+	h.t.Helper()
+	w := h.do("POST", "/login", url.Values{"name": {name}, "password": {"correct horse battery " + name}, "next": {"/"}}, "same-origin", nil)
+	for _, c := range w.Result().Cookies() {
+		if c.Name == "__Host-zonas" && c.Value != "" {
+			return c
+		}
+	}
+	h.t.Fatalf("login %s: %d %s", name, w.Code, w.Body.String())
+	return nil
+}
+
+const goodReport = `{"method":1,"races":[{"id":1,"name":"Virtual 5K","date":1645369200000,
+ "a":{"distM":5003.2,"movingS":1580.98,"flatRatio":0.9867,"climb":25,"climbPerKm":5,"hasEle":true,"hrSteady":171.0,"hrFlag":null},
+ "distance":5000,"standard":true,"confirmed":false,"other":false,"time":1581,"trail":false,"use":true}],
+ "result":{"lt1":{"speed":2.53,"lo":2.38,"hi":2.72},"lt2":{"speed":2.976,"lo":2.887,"hi":3.065},
+ "hr":{"lt1":149,"lt2":166,"lt1lo":142,"lt1hi":156,"lt2lo":160,"lt2hi":172,"n":1},"best":1}}`
+
+func (h *hist) save(c *http.Cookie, rep string) *httptest.ResponseRecorder {
+	return h.do("POST", "/historico", url.Values{"report": {rep}}, "same-origin", c)
+}
+
+func TestHistorySaveListOpenDelete(t *testing.T) {
+	h := newHist(t)
+	ana := h.login("ana")
+	if w := h.save(ana, goodReport); w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/historico?salvo=1" {
+		t.Fatalf("save: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	w := h.do("GET", "/historico", nil, "", ana)
+	body := w.Body.String()
+	for _, want := range []string{"Virtual 5K", "5:36", "6:35", "166 bpm", "149 bpm", "09/12/2026 10:00", "/historico/1", `data-date="2022-02-20"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("history page lacks %q", want)
+		}
+	}
+	// reopened: the page gets the report for zonas.js, and nothing but known fields
+	w = h.do("GET", "/historico/1", nil, "", ana)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `id="zonas-saved"`) || !strings.Contains(w.Body.String(), `Virtual 5K`) {
+		t.Fatalf("open: %d", w.Code)
+	}
+	if w = h.do("POST", "/historico/1/apagar", url.Values{}, "same-origin", ana); w.Code != http.StatusSeeOther {
+		t.Fatalf("delete: %d", w.Code)
+	}
+	if w = h.do("GET", "/historico/1", nil, "", ana); w.Code != 404 {
+		t.Fatalf("deleted report still opens: %d", w.Code)
+	}
+}
+
+func TestHistoryIsPrivate(t *testing.T) {
+	h := newHist(t)
+	ana, bia := h.login("ana"), h.login("bia")
+	h.save(ana, goodReport)
+	if w := h.do("GET", "/historico/1", nil, "", bia); w.Code != 404 {
+		t.Errorf("bia opened ana's report: %d", w.Code)
+	}
+	if w := h.do("POST", "/historico/1/apagar", url.Values{}, "same-origin", bia); w.Code != 404 {
+		t.Errorf("bia deleted ana's report: %d", w.Code)
+	}
+	if w := h.do("GET", "/historico", nil, "", bia); strings.Contains(w.Body.String(), "Virtual 5K") {
+		t.Error("bia's list shows ana's report")
+	}
+	h.do("POST", "/historico/apagar-tudo", url.Values{}, "same-origin", bia)
+	if w := h.do("GET", "/historico/1", nil, "", ana); w.Code != 200 {
+		t.Errorf("bia's delete-all took ana's report: %d", w.Code)
+	}
+}
+
+func TestHistoryNeedsSignInAndCSRF(t *testing.T) {
+	h := newHist(t)
+	if w := h.do("GET", "/historico", nil, "", nil); w.Code != http.StatusFound || !strings.HasPrefix(w.Header().Get("Location"), "/login?next=") {
+		t.Errorf("anonymous history: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	if w := h.save(nil, goodReport); w.Code == http.StatusSeeOther {
+		t.Error("anonymous save accepted")
+	}
+	ana := h.login("ana")
+	if w := h.do("POST", "/historico", url.Values{"report": {goodReport}}, "cross-site", ana); w.Code == http.StatusSeeOther {
+		t.Error("cross-site save accepted")
+	}
+	if w := h.do("POST", "/historico/apagar-tudo", url.Values{}, "cross-site", ana); w.Code == http.StatusSeeOther {
+		t.Error("cross-site delete-all accepted")
+	}
+	// the tool itself stays open to everyone
+	if w := h.do("GET", "/", nil, "", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "/login?next=") {
+		t.Errorf("anonymous tool page: %d", w.Code)
+	}
+}
+
+func TestReportValidation(t *testing.T) {
+	var base map[string]any
+	if err := json.Unmarshal([]byte(goodReport), &base); err != nil {
+		t.Fatal(err)
+	}
+	mut := func(f func(m map[string]any)) string {
+		var m map[string]any
+		_ = json.Unmarshal([]byte(goodReport), &m)
+		f(m)
+		b, _ := json.Marshal(m)
+		return string(b)
+	}
+	race := func(m map[string]any) map[string]any { return m["races"].([]any)[0].(map[string]any) }
+	bad := map[string]string{
+		"unknown field (a track)": mut(func(m map[string]any) { race(m)["points"] = []any{map[string]any{"lat": -23.5, "lon": -46.6}} }),
+		"no races":                mut(func(m map[string]any) { m["races"] = []any{} }),
+		"future method":           mut(func(m map[string]any) { m["method"] = 99 }),
+		"absurd speed":            mut(func(m map[string]any) { m["result"].(map[string]any)["lt2"].(map[string]any)["speed"] = 99 }),
+		"LT1 faster than LT2": mut(func(m map[string]any) {
+			m["result"].(map[string]any)["lt1"] = map[string]any{"speed": 3.5, "lo": 3.4, "hi": 3.6}
+		}),
+		"heart rate 400":     mut(func(m map[string]any) { race(m)["a"].(map[string]any)["hrSteady"] = 400 }),
+		"best is not a race": mut(func(m map[string]any) { m["result"].(map[string]any)["best"] = 7 }),
+		"long name":          mut(func(m map[string]any) { race(m)["name"] = strings.Repeat("x", 200) }),
+		"two documents":      goodReport + goodReport,
+		"too big":            strings.Repeat(" ", maxReportBytes+10) + goodReport,
+	}
+	for name, s := range bad {
+		if _, _, err := parseReport(strings.NewReader(s)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	rep, clean, err := parseReport(strings.NewReader(mut(func(m map[string]any) { race(m)["name"] = "  Meia\tdo Rio\x00 " })))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Races[0].Name != "Meiado Rio" || strings.Contains(string(clean), "\\u0000") {
+		t.Errorf("name not cleaned: %q", rep.Races[0].Name)
+	}
+}
+
+func TestHistoryLimit(t *testing.T) {
+	h := newHist(t)
+	ana := h.login("ana")
+	for i := 0; i < maxReports; i++ {
+		if w := h.save(ana, goodReport); w.Header().Get("Location") != "/historico?salvo=1" {
+			t.Fatalf("save %d: %s", i, w.Header().Get("Location"))
+		}
+	}
+	if w := h.save(ana, goodReport); w.Header().Get("Location") != "/historico?cheio=1" {
+		t.Fatalf("over the limit: %s", w.Header().Get("Location"))
+	}
+}
+
+// The production sign-in: id.bolha.us over OIDC, anyone it lets in, no roles.
+func TestAuthConfigFile(t *testing.T) {
+	dir := t.TempDir()
+	f := filepath.Join(dir, "zonas.yaml")
+	yaml := "auth:\n  providers:\n    - id: idbolha\n      type: oidc\n      label: bolha\n      issuer: https://id.bolha.us\n" +
+		"      scopes: [openid, profile]\n      client_id_env: ZONAS_ID_CLIENT_ID\n      client_secret_env: ZONAS_ID_CLIENT_SECRET\n      sign_in_without_role: true\n"
+	if err := os.WriteFile(f, []byte(yaml), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for k, v := range map[string]string{"ZONAS_AUTH_CONFIG": f, "ZONAS_BASE_URL": "https://zonas.bolha.tools",
+		"ZONAS_SECRET": strings.Repeat("x", 32), "ZONAS_ID_CLIENT_ID": "zonas", "ZONAS_ID_CLIENT_SECRET": "s3cret", "ZONAS_DATA": dir} {
+		t.Setenv(k, v)
+	}
+	c, err := loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.auth == nil || c.dataDir != dir {
+		t.Fatalf("auth not loaded: %+v", c)
+	}
+}
+
+func TestHistoryPagesHaveNothingInline(t *testing.T) {
+	h := newHist(t)
+	ana := h.login("ana")
+	h.save(ana, goodReport)
+	h.save(ana, goodReport)
+	for _, path := range []string{"/", "/historico", "/historico/1", "/historico/apagar-tudo"} {
+		w := h.do("GET", path, nil, "", ana)
+		if w.Code != 200 {
+			t.Errorf("%s: %d", path, w.Code)
+		}
+		for _, bad := range []string{"<script>", "<style", " style=", " onclick=", " onload="} {
+			if strings.Contains(w.Body.String(), bad) {
+				t.Errorf("%s has inline %q, which the CSP blocks", path, bad)
+			}
+		}
+	}
+}
+
+// Saving while signed out: the sign-in comes back to /salvar, where zonas.js restores the races.
+func TestSignInReturnsToSave(t *testing.T) {
+	h := newHist(t)
+	w := h.do("POST", "/login", url.Values{"name": {"ana"}, "password": {"correct horse battery ana"}, "next": {"/salvar"}}, "same-origin", nil)
+	if loc := w.Header().Get("Location"); loc != "/salvar" {
+		t.Fatalf("after sign-in: %d %q", w.Code, loc)
+	}
+	if w := h.do("GET", "/salvar", nil, "", h.login("ana")); w.Code != 200 || !strings.Contains(w.Body.String(), `id="save-form"`) {
+		t.Fatalf("/salvar: %d", w.Code)
+	}
+}

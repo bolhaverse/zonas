@@ -1,0 +1,18 @@
+{{template "head" .}}
+<section class="hero">
+  <p class="kicker">{{.T.kicker}}</p>
+  <h1>{{.T.h_confirm_title}}</h1>
+</section>
+<section class="card credits">
+  {{if .Count}}
+  <p>{{.T.h_confirm_text | fill "n" (printf "%d" .Count)}}</p>
+  <form method="post" action="/historico/apagar-tudo" class="masto-actions">
+    {{.CSRF}}
+    <button type="submit" class="btn danger">{{.T.h_confirm_go}}</button>
+    <a class="btn secondary" href="/historico">{{.T.h_cancel}}</a>
+  </form>
+  {{else}}
+  <p>{{.T.h_empty}} <a href="/historico">{{.T.back_history}}</a></p>
+  {{end}}
+</section>
+{{template "foot" .}}
