@@ -267,7 +267,7 @@ async function drawCard(z) {
   // header
   g.fillStyle = col.accent; g.beginPath(); g.arc(P + 9, 62, 9, 0, Math.PI * 2); g.fill();
   font(700, 24); text('zonas', P + 28, 70, col.text);
-  font(700, 18, MONO); text('zonas.bolha.tools', CW - P, 70, col.dim, 'right');
+  font(700, 18, MONO); text('zonas.bolha.fit', CW - P, 70, col.dim, 'right');
   font(800, 50); text(t('png_title'), P, 148, col.text);
   const n = z.pool?.length || 1;
   font(400, 22); text(t('png_sub', { n: n === 1 ? t('png_race1') : t('png_raceN', { n }) }), P, 186, col.dim);

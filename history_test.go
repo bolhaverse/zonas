@@ -240,7 +240,7 @@ func TestAuthConfigFile(t *testing.T) {
 	if err := os.WriteFile(f, []byte(yaml), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for k, v := range map[string]string{"ZONAS_AUTH_CONFIG": f, "ZONAS_BASE_URL": "https://zonas.bolha.tools",
+	for k, v := range map[string]string{"ZONAS_AUTH_CONFIG": f, "ZONAS_BASE_URL": "https://zonas.bolha.fit",
 		"ZONAS_SECRET": strings.Repeat("x", 32), "ZONAS_ID_CLIENT_ID": "zonas", "ZONAS_ID_CLIENT_SECRET": "s3cret", "ZONAS_DATA": dir} {
 		t.Setenv(k, v)
 	}
@@ -261,7 +261,7 @@ func TestAuthConfigFile(t *testing.T) {
 	h := s.routes()
 	for path, want := range map[string]int{"/": 200, "/save": 200, "/history": http.StatusFound} {
 		w := httptest.NewRecorder()
-		h.ServeHTTP(w, httptest.NewRequest("GET", "https://zonas.bolha.tools"+path, nil))
+		h.ServeHTTP(w, httptest.NewRequest("GET", "https://zonas.bolha.fit"+path, nil))
 		if w.Code != want {
 			t.Errorf("%s: %d, want %d", path, w.Code, want)
 		}
@@ -295,5 +295,24 @@ func TestSignInReturnsToSave(t *testing.T) {
 	}
 	if w := h.do("GET", "/save", nil, "", h.login("ana")); w.Code != 200 || !strings.Contains(w.Body.String(), `id="save-form"`) {
 		t.Fatalf("/save: %d", w.Code)
+	}
+}
+
+// A race name is free text that comes back on two pages: inside the JSON <script> of the
+// reopened report and in the history table. Neither may let it out as markup.
+func TestHistoryNameCannotBreakOut(t *testing.T) {
+	h := newHist(t)
+	ana := h.login("ana")
+	evil := `</script><img src=x onerror=alert(1)>`
+	name, _ := json.Marshal(evil)
+	rep := strings.Replace(goodReport, `"Virtual 5K"`, string(name), 1)
+	if w := h.save(ana, rep); w.Header().Get("Location") != "/history?saved=1" {
+		t.Fatalf("save: %d %q", w.Code, w.Header().Get("Location"))
+	}
+	for _, path := range []string{"/history", "/history/1"} {
+		body := h.do("GET", path, nil, "", ana).Body.String()
+		if strings.Contains(body, "<img src=x") || strings.Contains(body, "</script><img") {
+			t.Errorf("%s lets the name out: %s", path, body)
+		}
 	}
 }
