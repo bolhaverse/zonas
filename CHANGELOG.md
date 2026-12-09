@@ -3,6 +3,10 @@
 All notable changes to zonas. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/zonas:<version>-<build>`.
 
+## 0.1.1 — 2026-12-09
+
+- "How it works" is now a box like the others on the page, with the text across its full width; the sources and credit follow in their own box.
+
 ## 0.1.0 — 2026-12-09
 
 - First version. Drop one or more race files (GPX or TCX) and get your two training boundaries, LT1 and LT2, as flat-ground pace and heart rate, each with the band where it most likely sits.

@@ -122,15 +122,15 @@ button.icon:hover{color:var(--text);border-color:var(--border-strong)}
 .scales .c-easy{color:var(--z-easy)} .scales .c-thr{color:var(--z-thr)} .scales .c-hard{color:var(--z-hard)}
 .sure{margin:8px 0 0;padding-left:1.2rem;color:var(--text-dim);font-size:1.06rem}
 .sure li+li{margin-top:6px}
-.method p{color:var(--text-dim);max-width:75ch;font-size:1.06rem;line-height:1.65}
+.method p{color:var(--text-dim);font-size:1.06rem;line-height:1.65;margin:10px 0 0}
 .sources{padding-left:1.2rem}
 /* the closing box: sources and credit, at reading size (no small print) */
 .credits{margin-top:22px;border-left:4px solid var(--accent);font-size:1.08rem;line-height:1.6}
 .credits h3{margin:0 0 8px;font-size:1.2rem}
 .credits .sources{margin:0 0 14px;color:var(--text)}
 .credits .sources li+li{margin-top:6px}
-.method .credits p{color:var(--text);max-width:none;margin:0 0 8px}
-.method .credits .disclaimer{font-weight:700;margin:0}
+.credits p{color:var(--text);max-width:none;margin:0 0 8px}
+.credits .disclaimer{font-weight:700;margin:0}
 .private i{background:var(--ok)}
 
 @media (max-width:720px){
