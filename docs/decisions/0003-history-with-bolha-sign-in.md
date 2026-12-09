@@ -40,3 +40,6 @@ server to keep something, tied to a person, and heart rate is health data (LGPD 
   and the page says what is kept and how to delete it.
 - id.bolha.us needs a client `zonas` (redirect `https://zonas.bolha.tools/auth/callback`).
 - The history is only as good as the numbers the page sent; that is fine for a personal log.
+- Decided by Guto (2026-12-09): a suspended account reaches nothing. id.bolha.us refuses its
+  sign-in, so its reports stay stored but unreachable; a session already open lasts at most its
+  4 hours, which is accepted.
