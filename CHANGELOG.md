@@ -3,6 +3,10 @@
 All notable changes to zonas. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/zonas:<version>-<build>`.
 
+## 0.3.0 — 2026-12-10
+
+- New "Screenshots" page in the top menu: what the tool looks like filled in, with five made-up races from a year of running, in your language and in your device's light or dark theme.
+
 ## 0.2.1 — 2026-12-10
 
 - A race file that claims an impossible distance or far too many points is now refused at once, and long stops no longer slow the analysis down: before, such a file could freeze the page of whoever opened it.

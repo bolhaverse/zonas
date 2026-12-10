@@ -1,0 +1,17 @@
+{{template "head" .}}
+<section class="hero">
+  <p class="kicker">{{.T.kicker}}</p>
+  <h1>{{.T.shots_title}}</h1>
+  <p class="lede">{{.T.shots_lede}}</p>
+  <p><a class="btn" href="/">{{.T.shots_try}}</a></p>
+</section>
+<div class="shots">
+{{range .Shots}}<figure class="card shot">
+  <figcaption><h2>{{index $.T (printf "shot_%s" .Name)}}</h2><p>{{index $.T (printf "shot_%s_d" .Name)}}</p></figcaption>
+  <picture>
+    <source srcset="/assets/shots/{{.Name}}-{{$.Lang}}-dark.webp?v={{$.Version}}" media="(prefers-color-scheme: dark)">
+    <img src="/assets/shots/{{.Name}}-{{$.Lang}}-light.webp?v={{$.Version}}" width="{{.Width}}" height="{{index .Height $.Lang}}" loading="lazy" decoding="async" alt="{{index $.T (printf "shot_%s_alt" .Name)}}">
+  </picture>
+</figure>
+{{end}}</div>
+{{template "foot" .}}

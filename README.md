@@ -46,7 +46,8 @@ needs no account.
 See [docs/decisions/0002-math-in-the-browser.md](docs/decisions/0002-math-in-the-browser.md).
 
 Open the site. Pages are in Portuguese and English: the browser's language is used, and the
-PT/EN links switch it (remembered in a cookie). Release notes are at `/release-notes`, and
+PT/EN links switch it (remembered in a cookie). `/screenshots` shows the tool filled in with
+made-up races (remade by `scripts/screenshots/run.sh`). Release notes are at `/release-notes`, and
 the same data as JSON at `/release-notes.json`.
 
 ## Testing and security

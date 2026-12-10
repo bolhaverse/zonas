@@ -66,6 +66,7 @@ func (s *server) routes() http.Handler {
 		s.historyRoutes(mux)
 	}
 	mux.HandleFunc("GET /release-notes", s.handleNotes)
+	mux.HandleFunc("GET /screenshots", s.handleShots)
 	mux.Handle("GET /release-notes.json", relnotes.JSONHandler("zonas", version, releases))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		s.renderError(w, r, http.StatusNotFound)
@@ -125,6 +126,7 @@ type page struct {
 	Version  string
 	Path     string
 	Notes    bool
+	Shots    []shot            // the screenshots page
 	Index    bool              // the tool page: loads zonas.js and its texts
 	Unitsel  bool              // the km/mi switch without the tool (the history page)
 	JS       map[string]string // texts for zonas.js, rendered as JSON
@@ -159,6 +161,31 @@ func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	p := s.newPage(w, r)
 	p.Index, p.JS = true, p.T
 	s.render(w, http.StatusOK, "index.html", p)
+}
+
+// shot: one screenshot of the tool filled in, in assets/shots/<name>-<lang>-<theme>.webp,
+// made by scripts/screenshots from synthetic races. Sizes are the pictures' own (2x), so
+// the page keeps its place while they load.
+type shot struct {
+	Name   string
+	Width  int
+	Height map[string]int // by language: the texts wrap differently
+}
+
+var shots = []shot{
+	{"races", 2176, map[string]int{"pt": 2957, "en": 2957}},
+	{"curve", 2176, map[string]int{"pt": 1229, "en": 1229}},
+	{"limits", 2176, map[string]int{"pt": 1422, "en": 1324}},
+	{"week", 2176, map[string]int{"pt": 656, "en": 656}},
+	{"intervals", 2176, map[string]int{"pt": 1934, "en": 1885}},
+	{"history", 2176, map[string]int{"pt": 1814, "en": 1814}},
+}
+
+// handleShots: what the tool looks like filled in, for whoever has no race file at hand.
+func (s *server) handleShots(w http.ResponseWriter, r *http.Request) {
+	p := s.newPage(w, r)
+	p.Shots = shots
+	s.render(w, http.StatusOK, "screenshots.html", p)
 }
 
 func (s *server) handleNotes(w http.ResponseWriter, r *http.Request) {
