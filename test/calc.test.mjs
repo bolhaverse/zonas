@@ -87,3 +87,31 @@ test('5 km with the flat ratio a real file gives (0.98675): 1 min reps still 5:2
   assert.equal(`${p(z.intervals[0].slow)}-${p(z.intervals[0].fast)}`, '5:23-5:17');
   assert.equal(p(z.lt2.speed), '5:36');
 });
+
+// Strix 2026-12-10: a crafted file must not freeze the tab of the person who opens it.
+test('analyze: a file that claims an impossible distance is refused, at once', () => {
+  const pts = [];
+  const t0 = Date.UTC(2026, 0, 1);
+  for (let s = 0; s < 200; s++) pts.push({ lat: null, lon: null, ele: null, t: t0 + s * 1000, hr: null, dist: s * 1e9 });
+  const start = Date.now();
+  assert.throws(() => analyze(pts), { message: 'format' });
+  assert.ok(Date.now() - start < 500);
+});
+
+test('analyze: a long stop at one position costs linear time', () => {
+  const pts = [];
+  const t0 = Date.UTC(2026, 0, 1);
+  for (let s = 0; s < 200000; s++) {
+    const d = s < 1000 ? 3 * s : s < 199000 ? 3000 : 3000 + 3 * (s - 199000); // a 55 h stop in the middle
+    pts.push({ lat: d / 111195, lon: 0, ele: 100 + (s % 2), t: t0 + s * 1000, hr: 150, dist: null });
+  }
+  const start = Date.now();
+  analyze(pts);
+  assert.ok(Date.now() - start < 2000, `${Date.now() - start} ms`);
+});
+
+test('analyze: more points than any race file are refused', () => {
+  const t0 = Date.UTC(2026, 0, 1);
+  const pts = Array.from({ length: 400001 }, (_, s) => ({ lat: s * 3 / 111195, lon: 0, ele: 100, t: t0 + s * 1000, hr: null, dist: null }));
+  assert.throws(() => analyze(pts), { message: 'format' });
+});

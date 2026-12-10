@@ -3,6 +3,10 @@
 All notable changes to zonas. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/zonas:<version>-<build>`.
 
+## 0.2.1 — 2026-12-10
+
+- A race file that claims an impossible distance or far too many points is now refused at once, and long stops no longer slow the analysis down: before, such a file could freeze the page of whoever opened it.
+
 ## 0.2.0 — 2026-12-09
 
 - FIT files are accepted too, the format watches save (Garmin, Coros, Suunto, Wahoo and others), besides GPX and TCX. Like the others, a FIT file is read in your browser and never sent to the server; files from another sport (cycling, swimming...) are refused.

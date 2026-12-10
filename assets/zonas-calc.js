@@ -13,6 +13,8 @@
 
 export const STANDARD = [1500, 1609.34, 3000, 5000, 10000, 15000, 16093.4, 21097.5, 42195];
 const MAX_SPEED = 6.7; // m/s: faster than this is not a run
+const MAX_POINTS = 400000; // points in one file
+const MAX_DIST = 400000; // m measured in one file (the longest ultras are about 250 km)
 const PAUSE_SPEED = 0.5; // m/s
 
 const R = 6371000;
@@ -51,6 +53,8 @@ export function analyze(points) {
     pts.push({ ...p });
   }
   if (pts.length < 30) throw new Error('short');
+  // a day at one point per second is 86 400 points: far more is not a race file
+  if (pts.length > MAX_POINTS) throw new Error('format');
   const steps = [];
   for (let i = 1; i < pts.length; i++) steps.push((pts[i].t - pts[i - 1].t) / 1000);
   const pauseGap = Math.max(20, 8 * median(steps));
@@ -68,6 +72,8 @@ export function analyze(points) {
     cum.push({ d: dist, t: moving });
   }
   if (dist < 800 || moving < 120) throw new Error('short');
+  // the 25 m marks below grow with the distance: a file that claims more than any race is refused
+  if (dist > MAX_DIST) throw new Error('format');
 
   // elevation: forward-filled, smoothed over +-30 m of distance
   const withEle = pts.filter((p) => p.ele != null).length;
@@ -75,11 +81,16 @@ export function analyze(points) {
   if (withEle > pts.length * 0.8) {
     let lastE = pts.find((p) => p.ele != null).ele;
     const raw = pts.map((p) => (lastE = p.ele ?? lastE));
+    // the window [lo, hi] only moves forward (cum.d never decreases): linear, with prefix sums,
+    // so a long stretch at one position costs no more than any other
+    const pre = [0];
+    for (const e of raw) pre.push(pre[pre.length - 1] + e);
+    let lo = 0, hi = 0;
     ele = raw.map((_, i) => {
-      let s = 0, n = 0;
-      for (let j = i; j >= 0 && cum[i].d - cum[j].d <= 30; j--) { s += raw[j]; n++; }
-      for (let j = i + 1; j < raw.length && cum[j].d - cum[i].d <= 30; j++) { s += raw[j]; n++; }
-      return s / n;
+      while (cum[i].d - cum[lo].d > 30) lo++;
+      if (hi < i) hi = i;
+      while (hi + 1 < raw.length && cum[hi + 1].d - cum[i].d <= 30) hi++;
+      return (pre[hi + 1] - pre[lo]) / (hi - lo + 1);
     });
   }
 
