@@ -127,4 +127,4 @@ and [docs/decisions/](docs/decisions/) for why the expensive choices were made.
 
 ## License
 
-AGPL-3.0-or-later. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
