@@ -6,12 +6,14 @@ import (
 	"html/template"
 	"io/fs"
 	"log"
+	"log/slog"
 	"net/http"
 	"runtime/debug"
 	"strings"
 	"time"
 
 	"gitlab.gutocarvalho.net/open/base/goweb/auth"
+	"gitlab.gutocarvalho.net/open/base/goweb/probe"
 	"gitlab.gutocarvalho.net/open/bolha/zonas/internal/relnotes"
 )
 
@@ -21,10 +23,15 @@ type server struct {
 	st   *store     // nil without sign-in: no history
 	auth *auth.Auth // nil without sign-in
 	now  func() time.Time
+
+	probes *probe.Probes // /livez, /readyz and the stop
 }
 
 func newServer(cfg config, tmpl *template.Template, st *store) (*server, error) {
-	s := &server{cfg: cfg, tmpl: tmpl, st: st, now: time.Now}
+	s := &server{probes: probe.New(), cfg: cfg, tmpl: tmpl, st: st, now: time.Now}
+	if st != nil {
+		s.probes.Check("database", st.db.PingContext)
+	}
 	if cfg.auth == nil || st == nil {
 		return s, nil
 	}
@@ -46,10 +53,8 @@ func newServer(cfg config, tmpl *template.Template, st *store) (*server, error) 
 
 func (s *server) routes() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		fmt.Fprintln(w, "ok")
-	})
+	s.probes.Register(mux)                      // /livez and /readyz
+	mux.Handle("GET /healthz", s.probes.Live()) // the old name, for the container healthcheck
 	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		fmt.Fprint(w, "User-agent: *\nDisallow: /\n")
@@ -102,7 +107,7 @@ func recoverPanics(next http.Handler) http.Handler {
 				if v == http.ErrAbortHandler {
 					panic(v)
 				}
-				log.Printf("panic: %s %s: %v\n%s", r.Method, r.URL.Path, v, debug.Stack())
+				slog.Error("panic", "method", r.Method, "path", r.URL.Path, "panic", fmt.Sprint(v), "stack", string(debug.Stack()))
 				http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 			}
 		}()

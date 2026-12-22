@@ -6,7 +6,6 @@ package main
 import (
 	"context"
 	"embed"
-	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -20,6 +19,8 @@ import (
 	_ "time/tzdata" // the history shows times in America/Sao_Paulo; distroless has no zoneinfo
 
 	"gitlab.gutocarvalho.net/open/base/goweb/auth"
+	"gitlab.gutocarvalho.net/open/base/goweb/logkit"
+	"gitlab.gutocarvalho.net/open/base/goweb/metrics"
 )
 
 //go:embed templates/*.html
@@ -37,6 +38,8 @@ type config struct {
 	dataDir string // the SQLite file lives here (ZONAS_DATA)
 	// auth is nil when no sign-in is configured: the tool works, without the history.
 	auth *auth.Config
+
+	metrics metrics.Config // the /metrics listener; off when empty
 }
 
 func env(key, fallback string) string {
@@ -57,6 +60,10 @@ func loadConfig() (config, error) {
 	}
 	if _, _, err := net.SplitHostPort(c.listen); err != nil {
 		return c, fmt.Errorf("ZONAS_LISTEN must be host:port or :port, got %q", c.listen)
+	}
+	c.metrics.Listen = os.Getenv("ZONAS_METRICS_LISTEN")
+	if c.metrics.Check() != nil {
+		return c, fmt.Errorf("ZONAS_METRICS_LISTEN must be host:port or :port, got %q", c.metrics.Listen)
 	}
 	if _, ok := translations[c.lang]; !ok {
 		return c, fmt.Errorf("ZONAS_LANG must be pt or en, got %q", c.lang)
@@ -111,28 +118,30 @@ func main() {
 	if *health {
 		os.Exit(healthcheck())
 	}
+	logkit.Init("zonas", version) // one JSON object per line from here on
 	cfg, err := loadConfig()
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	tmpl, err := parseTemplates()
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	var st *store
 	if cfg.auth != nil {
 		if st, err = openStore(filepath.Join(cfg.dataDir, "zonas.db")); err != nil {
-			log.Fatalf("database in ZONAS_DATA=%s: %v", cfg.dataDir, err)
+			logkit.Fatal(fmt.Errorf("database in ZONAS_DATA=%s: %w", cfg.dataDir, err))
 		}
 		defer st.Close()
 	}
 	s, err := newServer(cfg, tmpl, st)
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
+	m := s.newMetrics()
 	srv := &http.Server{
 		Addr:              cfg.listen,
-		Handler:           s.routes(),
+		Handler:           m.HTTP(s.routes()),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      30 * time.Second, // keep every handler's own budget below this
@@ -141,16 +150,11 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	go func() {
-		<-ctx.Done()
-		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := srv.Shutdown(shutdown); err != nil {
-			log.Printf("shutdown: %v", err)
-		}
-	}()
+	if err := m.Start(ctx, cfg.metrics.Listen); err != nil {
+		logkit.Fatal(err)
+	}
 	log.Printf("zonas %s listening on %s (history %s)", version, cfg.listen, map[bool]string{true: "on", false: "off: no ZONAS_AUTH_CONFIG"}[st != nil])
-	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
+	if err := s.probes.Serve(ctx, srv); err != nil { // returns after the requests in flight end
+		logkit.Fatal(err)
 	}
 }

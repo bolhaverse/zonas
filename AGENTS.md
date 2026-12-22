@@ -20,7 +20,8 @@ Run it: `go run .` and open http://127.0.0.1:8080. Settings are ZONAS_* variable
 
 | File | What it holds |
 |---|---|
-| `main.go` | config from env (ZONAS_LISTEN, ZONAS_LANG, ZONAS_FAMILY, ZONAS_DATA, sign-in via ZONAS_AUTH_CONFIG), `-healthcheck`, the HTTP server with its timeouts, graceful shutdown |
+| `main.go` | config from env (ZONAS_LISTEN, ZONAS_LANG, ZONAS_FAMILY, ZONAS_DATA, sign-in via ZONAS_AUTH_CONFIG), `-healthcheck`, the HTTP server with its timeouts, JSON logs and the stop (goweb `logkit`, `probe`) |
+| `ops.go`, `ops_test.go` | `/metrics`, `/livez`, `/readyz` (goweb decisions 0018, 0020): `/metrics` only on the ZONAS_METRICS_LISTEN listener, never on the app's port |
 | `server.go` | routes, security headers, panic recovery, page rendering, error pages |
 | `i18n.go` | every text in pt and en; language from `?lang=`, cookie, Accept-Language, ZONAS_LANG |
 | `store.go` | SQLite (goweb/sqlitekit): the `reports` table, every query by owner |

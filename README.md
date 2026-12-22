@@ -116,6 +116,7 @@ It listens on 127.0.0.1:8080; put it behind your reverse proxy with HTTPS. Setti
 | Variable | Default | Meaning |
 |---|---|---|
 | `ZONAS_LISTEN` | `:8080` | address to listen on (`host:port` or `:port`); the healthcheck follows it |
+| `ZONAS_METRICS_LISTEN` | off | where `/metrics` (Prometheus) listens, like `:9090`; a port of its own, with no sign-in: never publish it |
 | `ZONAS_LANG` | `en` | language when the browser asks for neither pt nor en |
 
 The published image is `registry.gutocarvalho.net/images/zonas:<X.Y.Z-BUILD>`.
