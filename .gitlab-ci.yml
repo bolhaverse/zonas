@@ -10,7 +10,7 @@ stages: [security, test, build]
 
 test:
   stage: test
-  image: golang:1.26-alpine
+  image: golang:1.27-alpine
   # If the tests need PostgreSQL or Redis, add the services here (never skip a test in CI):
   # services:
   #   - name: postgres:17-alpine
@@ -33,7 +33,7 @@ test:
     - go vet ./...
     - test -z "$(gofmt -l .)"
     - go test -p 1 ./...
-    - go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+    - go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
     - "$(go env GOPATH)/bin/govulncheck ./..."
 
 # The arithmetic lives in assets/zonas-calc.js (it runs in the browser), so its tests are JS.
