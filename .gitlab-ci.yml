@@ -15,7 +15,7 @@ test:
   # services:
   #   - name: postgres:17-alpine
   #     alias: postgres
-  #   - name: redis:7.4-alpine
+  #   - name: valkey/valkey:9.1-alpine
   #     alias: redis
   # and the test variables (the test database name must end in _test), e.g.
   #   POSTGRES_PASSWORD: pg
