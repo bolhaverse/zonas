@@ -3,6 +3,11 @@
 All notable changes to zonas. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/zonas:<version>-<build>`.
 
+## 0.3.1 — 2026-12-22
+
+- Signing out now ends the session on the server too: a copied cookie stops working.
+- The shared sign-in module and the libraries are current (goweb 0.35.0), with their security fixes. Go 1.27.
+
 ## 0.3.0 — 2026-12-10
 
 - New "Screenshots" page in the top menu: what the tool looks like filled in, with five made-up races from a year of running, in your language and in your device's light or dark theme.

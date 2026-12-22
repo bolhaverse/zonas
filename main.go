@@ -19,7 +19,7 @@ import (
 	"time"
 	_ "time/tzdata" // the history shows times in America/Sao_Paulo; distroless has no zoneinfo
 
-	"gitlab.gutocarvalho.net/open/gcn/goweb/auth"
+	"gitlab.gutocarvalho.net/open/base/goweb/auth"
 )
 
 //go:embed templates/*.html

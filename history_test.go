@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.gutocarvalho.net/open/gcn/goweb/auth"
+	"gitlab.gutocarvalho.net/open/base/goweb/auth"
 )
 
 func mustServer(t *testing.T, cfg config, tmpl interface{ Name() string }, st *store) *server {

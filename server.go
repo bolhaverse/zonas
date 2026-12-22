@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"gitlab.gutocarvalho.net/open/base/goweb/auth"
 	"gitlab.gutocarvalho.net/open/bolha/zonas/internal/relnotes"
-	"gitlab.gutocarvalho.net/open/gcn/goweb/auth"
 )
 
 type server struct {

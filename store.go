@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"gitlab.gutocarvalho.net/open/gcn/goweb/sqlitekit"
+	"gitlab.gutocarvalho.net/open/base/goweb/sqlitekit"
 )
 
 // The history: one row per saved report, owned by one account. Only numbers and the race
