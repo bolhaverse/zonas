@@ -39,7 +39,7 @@ test:
 # The arithmetic lives in assets/zonas-calc.js (it runs in the browser), so its tests are JS.
 test-js:
   stage: test
-  image: node:22-alpine
+  image: node:26-alpine
   script:
     - node --test test/*.test.mjs
 
