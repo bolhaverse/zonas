@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"gitlab.gutocarvalho.net/open/base/goweb/auth"
+	"gitlab.gutocarvalho.net/open/base/goweb/auth/authdb"
 	"gitlab.gutocarvalho.net/open/base/goweb/probe"
 	"gitlab.gutocarvalho.net/open/bolha/zonas/internal/relnotes"
 )
@@ -25,11 +26,14 @@ type server struct {
 	now  func() time.Time
 
 	probes *probe.Probes // /livez, /readyz and the stop
+	authDB *auth.DB      // the sessions that ended, with PostgreSQL; else nil
 }
 
 func newServer(cfg config, tmpl *template.Template, st *store) (*server, error) {
 	s := &server{probes: probe.New(), cfg: cfg, tmpl: tmpl, st: st, now: time.Now}
-	if st != nil {
+	// Only SQLite counts for /readyz. PostgreSQL is shared: if it stops, every replica would leave
+	// at once and take the tool with it, which works without the history (decision 0004).
+	if st != nil && cfg.dbURL == "" {
 		s.probes.Check("database", st.db.PingContext)
 	}
 	if cfg.auth == nil || st == nil {
@@ -42,6 +46,13 @@ func newServer(cfg config, tmpl *template.Template, st *store) (*server, error) 
 	ac.OnEvent = func(_ *http.Request, e auth.Event) {
 		// account ids only: never the account's reports, names or tokens
 		log.Printf("auth %s %s:%s %s", e.Kind, e.Source, e.Account, e.Detail)
+	}
+	if cfg.dbURL != "" { // signing out at one replica ends the session at the others
+		d, err := authdb.Setup(cfg.dbURL, &ac, nil)
+		if err != nil {
+			return nil, err
+		}
+		s.authDB = d
 	}
 	a, err := auth.New(ac)
 	if err != nil {

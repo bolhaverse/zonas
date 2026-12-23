@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"gitlab.gutocarvalho.net/open/base/goweb/auth"
+	"gitlab.gutocarvalho.net/open/base/goweb/pgkit/pgtest"
 )
 
 func mustServer(t *testing.T, cfg config, tmpl interface{ Name() string }, st *store) *server {
@@ -38,8 +39,25 @@ type hist struct {
 
 func newHist(t *testing.T) *hist {
 	t.Helper()
+	dsn := ""
+	if os.Getenv(pgtest.BackendEnv) == "postgres" { // CI runs every history test on both databases
+		dsn = pgtest.DSN(t)
+	}
+	return histOn(t, dsn)
+}
+
+// histOn is newHist on a PostgreSQL database, so a test can put two replicas on one; "" is SQLite.
+func histOn(t *testing.T, dsn string) *hist {
+	t.Helper()
 	dir := t.TempDir()
-	st, err := openStore(filepath.Join(dir, "zonas.db"))
+	file := filepath.Join(dir, "zonas.db")
+	var st *store
+	var err error
+	if dsn != "" {
+		st, err = openPostgres(dsn, file)
+	} else {
+		st, err = openStore(file)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +70,7 @@ func newHist(t *testing.T) *hist {
 	}
 	ac := auth.Config{App: "zonas", BaseURL: "https://zonas.test", Secret: []byte(strings.Repeat("s", 32)),
 		Providers: []auth.Provider{&auth.Local{ProviderInfo: auth.ProviderInfo{ID: "local"}, Store: users, Key: []byte(strings.Repeat("k", 32))}}}
-	cfg := config{listen: ":0", lang: "pt", family: "bolha", dataDir: dir, auth: &ac}
+	cfg := config{listen: ":0", lang: "pt", family: "bolha", dataDir: dir, auth: &ac, dbURL: dsn}
 	s := mustServer(t, cfg, nil, st)
 	s.now = func() time.Time { return time.Date(2026, 12, 9, 13, 0, 0, 0, time.UTC) }
 	return &hist{t: t, h: s.routes(), s: s}

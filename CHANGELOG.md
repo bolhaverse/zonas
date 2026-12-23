@@ -3,6 +3,12 @@
 All notable changes to zonas. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/zonas:<version>-<build>`.
 
+## 0.5.0 — 2026-12-23
+
+- The history can live in PostgreSQL (`ZONAS_DB_HOST` and the other `ZONAS_DB_*`), so more than one copy of the app can run and an update or a machine that stops no longer takes the site down. Without them it stays on SQLite, as before.
+- On the first start with PostgreSQL the saved reports are copied from the SQLite file, compared one by one, and keep their links. The file is not changed.
+- With PostgreSQL, signing out holds on every copy of the app at once.
+
 ## 0.4.0 — 2026-12-22
 
 - `/livez` and `/readyz`, for Kubernetes: the first says the process answers, the second that it can take requests (its database answers and it is not stopping). `/healthz` stays as it was.

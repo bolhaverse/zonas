@@ -36,6 +36,7 @@ type config struct {
 	lang    string // language when the browser asks for neither pt nor en
 	family  string // bolha (yellow) or gcn (red): the look, see VISUAL.md
 	dataDir string // the SQLite file lives here (ZONAS_DATA)
+	dbURL   string // PostgreSQL, from ZONAS_DB_*; empty: SQLite
 	// auth is nil when no sign-in is configured: the tool works, without the history.
 	auth *auth.Config
 
@@ -75,6 +76,9 @@ func loadConfig() (config, error) {
 			return c, err
 		}
 		c.auth = &ac
+		if c.dbURL, err = pgURL(); err != nil {
+			return c, err
+		}
 	}
 	return c, nil
 }
@@ -129,8 +133,14 @@ func main() {
 	}
 	var st *store
 	if cfg.auth != nil {
-		if st, err = openStore(filepath.Join(cfg.dataDir, "zonas.db")); err != nil {
-			logkit.Fatal(fmt.Errorf("database in ZONAS_DATA=%s: %w", cfg.dataDir, err))
+		file := filepath.Join(cfg.dataDir, "zonas.db")
+		if cfg.dbURL != "" {
+			st, err = openPostgres(cfg.dbURL, file)
+		} else if st, err = openStore(file); err != nil {
+			err = fmt.Errorf("database in ZONAS_DATA=%s: %w", cfg.dataDir, err)
+		}
+		if err != nil {
+			logkit.Fatal(err)
 		}
 		defer st.Close()
 	}

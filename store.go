@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"gitlab.gutocarvalho.net/open/base/goweb/dbkit"
 	"gitlab.gutocarvalho.net/open/base/goweb/sqlitekit"
 )
 
@@ -34,7 +35,11 @@ const maxReports = 300
 
 var errTooMany = errors.New("too many reports")
 
+// store is the history, on SQLite (one replica) or on PostgreSQL (several, decision 0004): the
+// same statements on both.
 type store struct{ db *sql.DB }
+
+func (s *store) q(query string) string { return dbkit.Rebind(s.db, query) }
 
 func openStore(path string) (*store, error) {
 	db, err := sqlitekit.Open(path, false, schema...)
@@ -64,9 +69,14 @@ func (s *store) add(owner string, now time.Time, rep report, data []byte) (int64
 	if err != nil {
 		return 0, err
 	}
-	defer tx.Rollback() //nolint:errcheck // after Commit this is a no-op
+	defer tx.Rollback()         //nolint:errcheck // after Commit this is a no-op
+	if dbkit.IsPostgres(s.db) { // one save at a time per person, or two replicas could pass the ceiling
+		if _, err := tx.Exec(`SELECT pg_advisory_xact_lock(hashtextextended('zonas-save:' || $1, 0))`, owner); err != nil {
+			return 0, err
+		}
+	}
 	var n int
-	if err := tx.QueryRow(`SELECT count(*) FROM reports WHERE owner = ?`, owner).Scan(&n); err != nil {
+	if err := tx.QueryRow(s.q(`SELECT count(*) FROM reports WHERE owner = ?`), owner).Scan(&n); err != nil {
 		return 0, err
 	}
 	if n >= maxReports {
@@ -78,14 +88,11 @@ func (s *store) add(owner string, now time.Time, rep report, data []byte) (int64
 		hr2 = sql.NullInt64{Int64: int64(rep.Result.HR.LT2 + 0.5), Valid: true}
 	}
 	name, dist, date := rep.best()
-	res, err := tx.Exec(`INSERT INTO reports (owner, created, method, lt1_speed, lt2_speed, lt1_hr, lt2_hr, races, best_name, best_dist, best_date, data)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	var id int64
+	err = tx.QueryRow(s.q(`INSERT INTO reports (owner, created, method, lt1_speed, lt2_speed, lt1_hr, lt2_hr, races, best_name, best_dist, best_date, data)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`),
 		owner, now.UTC().Format(time.RFC3339), rep.Method, rep.Result.LT1.Speed, rep.Result.LT2.Speed, hr1, hr2,
-		len(rep.Races), name, dist, date, string(data))
-	if err != nil {
-		return 0, err
-	}
-	id, err := res.LastInsertId()
+		len(rep.Races), name, dist, date, string(data)).Scan(&id)
 	if err != nil {
 		return 0, err
 	}
@@ -94,8 +101,8 @@ func (s *store) add(owner string, now time.Time, rep report, data []byte) (int64
 
 // list is the owner's reports, newest first.
 func (s *store) list(owner string) ([]row, error) {
-	rows, err := s.db.Query(`SELECT id, created, method, lt1_speed, lt2_speed, lt1_hr, lt2_hr, races, best_name, best_dist, best_date
-		FROM reports WHERE owner = ? ORDER BY created DESC, id DESC`, owner)
+	rows, err := s.db.Query(s.q(`SELECT id, created, method, lt1_speed, lt2_speed, lt1_hr, lt2_hr, races, best_name, best_dist, best_date
+		FROM reports WHERE owner = ? ORDER BY created DESC, id DESC`), owner)
 	if err != nil {
 		return nil, err
 	}
@@ -117,14 +124,14 @@ func (s *store) list(owner string) ([]row, error) {
 // same as an id that does not exist.
 func (s *store) get(owner string, id int64) (string, time.Time, error) {
 	var data, created string
-	err := s.db.QueryRow(`SELECT data, created FROM reports WHERE id = ? AND owner = ?`, id, owner).Scan(&data, &created)
+	err := s.db.QueryRow(s.q(`SELECT data, created FROM reports WHERE id = ? AND owner = ?`), id, owner).Scan(&data, &created)
 	t, _ := time.Parse(time.RFC3339, created)
 	return data, t, err
 }
 
 // remove deletes one report of the owner; false when there was none.
 func (s *store) remove(owner string, id int64) (bool, error) {
-	res, err := s.db.Exec(`DELETE FROM reports WHERE id = ? AND owner = ?`, id, owner)
+	res, err := s.db.Exec(s.q(`DELETE FROM reports WHERE id = ? AND owner = ?`), id, owner)
 	if err != nil {
 		return false, err
 	}
@@ -134,7 +141,7 @@ func (s *store) remove(owner string, id int64) (bool, error) {
 
 // removeAll deletes every report of the owner and says how many.
 func (s *store) removeAll(owner string) (int64, error) {
-	res, err := s.db.Exec(`DELETE FROM reports WHERE owner = ?`, owner)
+	res, err := s.db.Exec(s.q(`DELETE FROM reports WHERE owner = ?`), owner)
 	if err != nil {
 		return 0, err
 	}

@@ -20,11 +20,12 @@ Run it: `go run .` and open http://127.0.0.1:8080. Settings are ZONAS_* variable
 
 | File | What it holds |
 |---|---|
-| `main.go` | config from env (ZONAS_LISTEN, ZONAS_LANG, ZONAS_FAMILY, ZONAS_DATA, sign-in via ZONAS_AUTH_CONFIG), `-healthcheck`, the HTTP server with its timeouts, JSON logs and the stop (goweb `logkit`, `probe`) |
+| `main.go` | config from env (ZONAS_LISTEN, ZONAS_LANG, ZONAS_FAMILY, ZONAS_DATA, ZONAS_DB_*, sign-in via ZONAS_AUTH_CONFIG), `-healthcheck`, the HTTP server with its timeouts, JSON logs and the stop (goweb `logkit`, `probe`) |
 | `ops.go`, `ops_test.go` | `/metrics`, `/livez`, `/readyz` (goweb decisions 0018, 0020): `/metrics` only on the ZONAS_METRICS_LISTEN listener, never on the app's port |
 | `server.go` | routes, security headers, panic recovery, page rendering, error pages |
 | `i18n.go` | every text in pt and en; language from `?lang=`, cookie, Accept-Language, ZONAS_LANG |
-| `store.go` | SQLite (goweb/sqlitekit): the `reports` table, every query by owner |
+| `store.go` | the `reports` table, every query by owner; SQLite (goweb/sqlitekit) or PostgreSQL, the same statements (`s.q`) |
+| `postgres.go`, `postgres_test.go` | `ZONAS_DB_*`, the PostgreSQL schema, the one-time import from SQLite ([ADR 0004](docs/decisions/0004-history-in-postgresql.md)). Tests need `GOWEB_TEST_POSTGRES` (a server they may create databases on); `GOWEB_TEST_BACKEND=postgres` runs the history tests there too |
 | `report.go` | what a saved report may hold, strict decoding and range checks |
 | `history.go` | `/history` pages: list, save, reopen, delete one, delete all; `/save` |
 | `assets/zonas-history.js` | the history page: km/mi and the trend chart |
