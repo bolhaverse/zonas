@@ -29,7 +29,7 @@ Run it: `go run .` and open http://127.0.0.1:8080. Settings are ZONAS_* variable
 | `report.go` | what a saved report may hold, strict decoding and range checks |
 | `history.go` | `/history` pages: list, save, reopen, delete one, delete all; `/save` |
 | `assets/zonas-history.js` | the history page: km/mi and the trend chart |
-| `templates/screenshots.html`, `assets/shots/` | `/screenshots`: the tool filled in, per language and theme; the list and sizes are `shots` in `server.go` |
+| `templates/screenshots.html`, `assets/shots/` | `/screenshots`: the tool filled in, per language and theme; the list and sizes are `shots` in `server.go` (`peek`: the two `home-*` pictures on the home page) |
 | `scripts/screenshots/` | `run.sh` remakes `assets/shots/` from made-up races (`races.mjs`) through Chrome (`shoot.mjs`); run it after a visible change to the page |
 | `version.go` | version `X.Y.Z-BUILD` from `VERSION` + CI build number; releases from `CHANGELOG.md` |
 | `internal/relnotes/` | copy of open/gcn/relnotes (update with its `sync.sh`, never by hand) |

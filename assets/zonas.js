@@ -159,6 +159,7 @@ function setText(id, text) { $(id).textContent = text; }
 
 function renderResults(z) {
   $('results').hidden = !races.length;
+  $('peek').hidden = !!races.length; // the example gives way to the visitor's own numbers
   if (!races.length) return;
   const err = $('zone-error');
   if (z.error) {
@@ -408,17 +409,21 @@ function drawCurve(z) {
     svg.append(s('text', { class: 'mark-val', x: X(v), y: Tp - 13, 'text-anchor': 'middle' }, `${pace(v)} /${uLabel()}`));
   }
   // races
-  // races that sit close on the curve get their labels stacked, so they never overlap
+  // a label goes up in steps until it clears the ones already there (width is an estimate:
+  // the drawing is not on the page yet, so the browser can't measure it)
   const placed = [];
   pool.map((r, k) => ({ r, v: raceSpeeds[k] }))
     .filter(({ v }) => v >= x0 && v <= x1)
     .sort((a, b) => b.v - a.v)
     .forEach(({ r, v }) => {
       const x = X(v);
-      const lane = placed.filter((px) => Math.abs(px - x) < 110).length;
-      placed.push(x);
+      const label = distLabel(r.distance) || `${num(r.distance / 1000, 1)} km`;
+      const right = x - 8, left = right - label.length * 7.5;
+      let y = Y(v) - 10;
+      while (placed.some((p) => left < p.right + 6 && right > p.left - 6 && Math.abs(p.y - y) < 16)) y -= 4;
+      placed.push({ left, right, y });
       svg.append(s('circle', { class: 'race-dot', cx: x, cy: Y(v), r: 5 }));
-      svg.append(s('text', { class: 'race-lab', x: x - 8, y: Y(v) - 10 - 16 * lane, 'text-anchor': 'end' }, distLabel(r.distance) || `${num(r.distance / 1000, 1)} km`));
+      svg.append(s('text', { class: 'race-lab', x: right, y, 'text-anchor': 'end' }, label));
     });
 
   // hover: a guide line and a label with pace and zone

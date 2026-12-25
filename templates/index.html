@@ -26,6 +26,17 @@
   </label>
 </section>
 
+<section class="peek" id="peek" aria-labelledby="peek-h"{{if not .Peek}} hidden{{end}}>
+  <div class="cat"><h2 id="peek-h">{{.T.peek_title}}</h2><span class="rule"></span></div>
+  <div class="peek-grid">
+  {{range .Peek}}<picture>
+    <source srcset="/assets/shots/{{.Name}}-{{$.Lang}}-dark.webp?v={{$.Version}}" media="(prefers-color-scheme: dark)">
+    <img src="/assets/shots/{{.Name}}-{{$.Lang}}-light.webp?v={{$.Version}}" width="{{.Width}}" height="{{index .Height $.Lang}}" decoding="async" alt="{{index $.T (printf "%s_alt" .Name)}}">
+  </picture>
+  {{end}}</div>
+  <p class="peek-more"><span>{{.T.peek_note}}</span> <a class="btn secondary" href="/screenshots">{{.T.peek_more}}</a></p>
+</section>
+
 <div id="results" hidden>
   <p id="zone-error" class="card note warn" role="status" hidden></p>
   <div id="zone-out">

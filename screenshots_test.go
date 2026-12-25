@@ -38,6 +38,40 @@ func TestScreenshotsPage(t *testing.T) {
 	}
 }
 
+// The home page shows the two example pictures and the way to the rest; a report reopened
+// from the history keeps the section in the page (zonas.js toggles it) but hidden and empty.
+func TestHomePeek(t *testing.T) {
+	ts := testServer(t)
+	for _, lang := range []string{"pt", "en"} {
+		_, body := get(t, ts.URL+"/?lang="+lang)
+		if !strings.Contains(body, `id="peek" aria-labelledby="peek-h">`) || !strings.Contains(body, translations[lang]["peek_more"]) {
+			t.Errorf("%s: the home page lacks the example or its link", lang)
+		}
+		for _, s := range peek {
+			for _, theme := range []string{"light", "dark"} {
+				path := "/assets/shots/" + s.Name + "-" + lang + "-" + theme + ".webp"
+				if !strings.Contains(body, path) {
+					t.Errorf("%s: the home page lacks %s", lang, path)
+				}
+				if r, _ := get(t, ts.URL+path); r.StatusCode != 200 {
+					t.Errorf("%s: %d", path, r.StatusCode)
+				}
+			}
+		}
+	}
+	tmpl, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	if err := tmpl.ExecuteTemplate(&b, "index.html", page{Lang: "pt", T: translations["pt"], Index: true}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(b.String(), `aria-labelledby="peek-h" hidden>`) || strings.Contains(b.String(), "home-curve-pt") {
+		t.Error("without pictures the section must be there, hidden and empty")
+	}
+}
+
 // TestScreenshotPages writes the pages scripts/screenshots photographs: a history with
 // the made-up reports of races.mjs, and the last one reopened. Only with ZONAS_SHOTS set.
 func TestScreenshotPages(t *testing.T) {

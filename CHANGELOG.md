@@ -3,6 +3,11 @@
 All notable changes to zonas. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/zonas:<version>-<build>`.
 
+## 0.6.0 — 2026-12-25
+
+- The home page now shows two pictures of what you get, the lactate curve and your threshold pace, from made-up races, with a link to all the screenshots. They give way to your own numbers when you add a race.
+- On the lactate curve, the labels of races run at similar paces no longer sit on top of each other.
+
 ## 0.5.0 — 2026-12-23
 
 - The history can live in PostgreSQL (`ZONAS_DB_HOST` and the other `ZONAS_DB_*`), so more than one copy of the app can run and an update or a machine that stops no longer takes the site down. Without them it stays on SQLite, as before.

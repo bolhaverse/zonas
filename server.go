@@ -143,6 +143,7 @@ type page struct {
 	Path     string
 	Notes    bool
 	Shots    []shot            // the screenshots page
+	Peek     []shot            // the two example pictures on the tool page
 	Index    bool              // the tool page: loads zonas.js and its texts
 	Unitsel  bool              // the km/mi switch without the tool (the history page)
 	JS       map[string]string // texts for zonas.js, rendered as JSON
@@ -175,7 +176,7 @@ func (s *server) newPage(w http.ResponseWriter, r *http.Request) page {
 
 func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	p := s.newPage(w, r)
-	p.Index, p.JS = true, p.T
+	p.Index, p.JS, p.Peek = true, p.T, peek
 	s.render(w, http.StatusOK, "index.html", p)
 }
 
@@ -189,12 +190,18 @@ type shot struct {
 }
 
 var shots = []shot{
-	{"races", 2176, map[string]int{"pt": 2957, "en": 2957}},
-	{"curve", 2176, map[string]int{"pt": 1229, "en": 1229}},
-	{"limits", 2176, map[string]int{"pt": 1422, "en": 1324}},
+	{"races", 2176, map[string]int{"pt": 2956, "en": 2956}},
+	{"curve", 2176, map[string]int{"pt": 1228, "en": 1228}},
+	{"limits", 2176, map[string]int{"pt": 1422, "en": 1322}},
 	{"week", 2176, map[string]int{"pt": 656, "en": 656}},
-	{"intervals", 2176, map[string]int{"pt": 1934, "en": 1885}},
-	{"history", 2176, map[string]int{"pt": 1814, "en": 1814}},
+	{"intervals", 2176, map[string]int{"pt": 1934, "en": 1884}},
+	{"history", 2176, map[string]int{"pt": 1812, "en": 1812}},
+}
+
+// peek: the two pictures on the home page, made narrow so they read well side by side.
+var peek = []shot{
+	{"home-curve", 1080, map[string]int{"pt": 714, "en": 714}},
+	{"home-pace", 1080, map[string]int{"pt": 714, "en": 714}},
 }
 
 // handleShots: what the tool looks like filled in, for whoever has no race file at hand.

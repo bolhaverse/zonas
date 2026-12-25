@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Remakes assets/shots/*.webp (the /screenshots page) from made-up races, in pt and en,
+# Remakes assets/shots/*.webp (the /screenshots page and the two on the home page) from made-up races, in pt and en,
 # light and dark. Needs node 22, Go, Chrome (CHROME=path elsewhere than macOS) and python3
-# with Pillow. Afterwards copy the printed sizes into `shots` in server.go.
+# with Pillow. Afterwards copy the printed sizes into `shots` and `peek` in server.go.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 work=$(mktemp -d)
